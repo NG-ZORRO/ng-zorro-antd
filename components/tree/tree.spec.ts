@@ -3,7 +3,7 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { ApplicationRef, Component, signal, TemplateRef, ViewChild } from '@angular/core';
+import { ApplicationRef, Component, computed, signal, TemplateRef, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 
@@ -600,6 +600,46 @@ describe('tree', () => {
   });
 });
 
+describe('tree collapse animation', () => {
+  let fixture: ComponentFixture<NzTestTreeSearchAnimationComponent>;
+  let style: HTMLStyleElement;
+
+  beforeEach(() => {
+    // the collapse motion relies on a real CSS height transition
+    style = document.createElement('style');
+    style.textContent =
+      '.ant-tree-treenode { display: flex; } .ant-motion-collapse { overflow: hidden; transition: height 20ms, opacity 20ms !important; }';
+    document.head.appendChild(style);
+    TestBed.configureTestingModule({
+      providers: [provideNzIconsTesting()],
+      animationsEnabled: true
+    });
+    fixture = TestBed.createComponent(NzTestTreeSearchAnimationComponent);
+  });
+
+  afterEach(() => style.remove());
+
+  it('should not leave nodes stuck at height 0 when the search value is cleared step by step with nzHideUnMatched', async () => {
+    const getNodes = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('nz-tree-node'));
+    await stabilize(fixture, 100);
+    // nodes entering while hidden by nzHideUnMatched have no height transition to wait for
+    const value = 'Server rack';
+    for (let i = value.length; i >= 0; i--) {
+      fixture.componentInstance.searchValue.set(value.slice(0, i));
+      await stabilize(fixture, 100);
+    }
+    expect(getNodes().filter(node => node.style.height === '0px').length).toBe(0);
+    expect(getNodes().filter(node => node.classList.contains('ant-motion-collapse')).length).toBe(0);
+
+    // nodes leaving while hidden by nzHideUnMatched should be removed
+    fixture.componentInstance.searchValue.set('Server rack');
+    await stabilize(fixture, 100);
+    fixture.componentInstance.searchValue.set('Printer');
+    await stabilize(fixture, 100);
+    expect(getNodes().map(node => node.textContent!.trim())).toEqual(['Datacenter', 'Office', 'Printer']);
+  });
+});
+
 @Component({
   imports: [NzIconModule, NzTreeModule],
   template: `
@@ -802,4 +842,34 @@ async function stabilize<T>(fixture: ComponentFixture<T>, ms?: number): Promise<
 
 async function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+@Component({
+  imports: [NzTreeModule],
+  template: `<nz-tree [nzData]="nodes" nzHideUnMatched [nzSearchValue]="searchValue()" [nzSearchFunc]="searchFunc()" />`
+})
+export class NzTestTreeSearchAnimationComponent {
+  readonly searchValue = signal('');
+  readonly searchFunc = computed(() => {
+    const value = this.searchValue().toLowerCase();
+    return (node: NzTreeNodeOptions) => !value || node.title.toLowerCase().includes(value);
+  });
+  readonly nodes: NzTreeNodeOptions[] = [
+    {
+      title: 'Datacenter',
+      key: 'dc',
+      children: [
+        {
+          title: 'Room A',
+          key: 'a',
+          children: [
+            { title: 'Server rack', key: 'a1', isLeaf: true },
+            { title: 'Switch', key: 'a2', isLeaf: true }
+          ]
+        },
+        { title: 'Room B', key: 'b', children: [{ title: 'Router', key: 'b1', isLeaf: true }] }
+      ]
+    },
+    { title: 'Office', key: 'o', children: [{ title: 'Printer', key: 'o1', isLeaf: true }] }
+  ];
 }
