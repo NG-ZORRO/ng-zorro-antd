@@ -157,7 +157,7 @@ export class NzAnchorComponent implements AfterViewInit, OnChanges {
     this.destroy$.next(true);
 
     fromEventOutsideAngular(this.getContainer(), 'scroll', passiveEventListenerOptions)
-      .pipe(throttleTime(50), takeUntil(this.destroy$))
+      .pipe(throttleTime(50, undefined, { trailing: true }), takeUntil(this.destroy$))
       .subscribe(() => this.handleScroll());
     // Browser would maintain the scrolling position when refreshing.
     // So we have to delay calculation in avoid of getting a incorrect result.

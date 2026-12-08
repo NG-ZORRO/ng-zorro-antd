@@ -116,12 +116,45 @@ describe('anchor', () => {
       expect(srv.getScroll).not.toHaveBeenCalled();
     });
 
-    it(`should priorities most recently`, async () => {
-      expect(context._scroll).not.toHaveBeenCalled();
-      page.scrollTo('#parallel1');
-      await sleep(throttleTime);
-      expect(context._scroll).toHaveBeenCalled();
-    });
+    it.each([
+      { positions: [-100, 0], expected: '#parallel2' },
+      { positions: [0, 0], expected: '#parallel1' }
+    ])(
+      'should select $expected at the final scroll position $positions',
+      async ({ positions: finalPositions, expected }) => {
+        const container = dl.nativeElement as HTMLElement;
+        vi.spyOn(container, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 1000));
+        let positions = [100, 200];
+        for (const heading of container.querySelectorAll<HTMLElement>('h2[id]')) {
+          vi.spyOn(heading, 'getBoundingClientRect').mockImplementation(() => {
+            const top = heading.id === 'parallel1' ? positions[0] : heading.id === 'parallel2' ? positions[1] : 300;
+            return new DOMRect(0, top, 100, 20);
+          });
+        }
+        context.nzContainer.set(container);
+        await fixture.whenStable();
+        // Flush the initial position check before observing subsequent scrolls.
+        await sleep(0);
+        vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+        const scrolled: string[] = [];
+        context.comp.nzScroll.subscribe(link => scrolled.push(link.nzHref));
+
+        // An earlier scroll with no eligible heading occupies the leading edge.
+        container.dispatchEvent(new Event('scroll'));
+        positions = [0, 100];
+        container.dispatchEvent(new Event('scroll'));
+        positions = finalPositions;
+        container.dispatchEvent(new Event('scroll'));
+
+        vi.advanceTimersByTime(49);
+        expect(scrolled).toEqual([]);
+        vi.advanceTimersByTime(1);
+
+        expect(scrolled).toEqual([expected]);
+        const activeLink = container.querySelector('.ant-anchor-link-active a');
+        expect(activeLink?.getAttribute('href')).toBe(expected);
+      }
+    );
   });
 
   describe('property', () => {
