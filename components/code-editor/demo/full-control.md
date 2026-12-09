@@ -11,4 +11,4 @@ title:
 
 ## en-US
 
-Use full control mode and mangage TextModel of monaco editor by yourself.
+Use full control mode and manage TextModel of monaco editor by yourself.
