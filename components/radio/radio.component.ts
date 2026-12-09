@@ -188,7 +188,13 @@ export class NzRadioComponent implements ControlValueAccessor, AfterViewInit, On
       .subscribe(event => {
         /** prevent label click triggered twice. **/
         event.stopPropagation();
-        event.preventDefault();
+        // Cancel clicks that did not land on the input itself (for example on the
+        // label) so they are not handled twice. A click on the input must not be
+        // cancelled: preventDefault() would revert its native checkedness and
+        // leave focus and checked state out of sync. Disabled radios cancel all.
+        if (event.target !== this.inputElement.nativeElement || this.nzDisabled) {
+          event.preventDefault();
+        }
         if (this.nzDisabled || this.isChecked) {
           return;
         }

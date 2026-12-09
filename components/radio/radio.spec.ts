@@ -9,6 +9,9 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { vi } from 'vitest';
+// userEvent dispatches trusted browser input, which is required to reproduce
+// native radio checkedness and keyboard navigation behavior.
+import { userEvent } from 'vitest/browser';
 
 import { NZ_FORM_SIZE } from 'ng-zorro-antd/core/form';
 import { createMouseEvent, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
@@ -153,6 +156,21 @@ describe('radio', () => {
       expect(testComponent.modelChange).toHaveBeenCalledWith('B');
     });
 
+    it('should keep native checkedness when a radio-button input itself is clicked', async () => {
+      fixture.detectChanges();
+      const inputs = radios.map(radio => radio.nativeElement.querySelector('input') as HTMLInputElement);
+      // Force change detection while the click is still being dispatched, so a
+      // cancelled click would revert the checkedness Angular just applied.
+      radios[1].nativeElement.addEventListener('click', () => fixture.detectChanges());
+
+      inputs[1].click();
+      await stabilize(fixture, 100);
+
+      expect(testComponent.value()).toBe('B');
+      expect(inputs[1].checked).toBe(true);
+      expect(inputs[0].checked).toBe(false);
+    });
+
     it('should disable work', async () => {
       testComponent.disabled.set(true);
       await stabilize(fixture);
@@ -169,6 +187,72 @@ describe('radio', () => {
       testComponent.name.set('test');
       await stabilize(fixture);
       expect(radios.every(radio => radio.nativeElement.querySelector('input').name === 'test')).toBe(true);
+    });
+  });
+
+  describe('plain radio group', () => {
+    let fixture: ComponentFixture<NzTestRadioPlainGroupComponent>;
+    let testComponent: NzTestRadioPlainGroupComponent;
+    let labels: HTMLElement[];
+    let inputs: HTMLInputElement[];
+
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(NzTestRadioPlainGroupComponent);
+      testComponent = fixture.componentInstance;
+      await stabilize(fixture);
+      labels = fixture.debugElement.queryAll(By.css('label')).map(label => label.nativeElement as HTMLElement);
+      inputs = labels.map(label => label.querySelector('input') as HTMLInputElement);
+    });
+
+    it('should keep native checkedness when the input itself is clicked', async () => {
+      // Force change detection while the click is still being dispatched, so a
+      // cancelled click would revert the checkedness Angular just applied.
+      labels[1].addEventListener('click', () => fixture.detectChanges());
+      inputs[1].click();
+      await stabilize(fixture, 100);
+      expect(testComponent.value()).toBe('B');
+      expect(inputs[1].checked).toBe(true);
+      expect(inputs[0].checked).toBe(false);
+    });
+
+    it('should keep native checkedness and focus when navigating with ArrowRight', async () => {
+      labels[1].addEventListener('click', () => fixture.detectChanges());
+      inputs[0].focus();
+      await userEvent.keyboard('{ArrowRight}');
+      await stabilize(fixture, 100);
+      expect(testComponent.value()).toBe('B');
+      expect(inputs[1].checked).toBe(true);
+      expect(inputs[0].checked).toBe(false);
+      expect(document.activeElement).toBe(inputs[1]);
+    });
+
+    it('should activate only once when the label is clicked', async () => {
+      labels[1].click();
+      await stabilize(fixture, 100);
+      expect(testComponent.value()).toBe('B');
+      expect(testComponent.modelChange).toHaveBeenCalledTimes(1);
+      expect(testComponent.modelChange).toHaveBeenCalledWith('B');
+      expect(inputs[1].checked).toBe(true);
+    });
+
+    it('should not change value when a disabled radio is clicked', async () => {
+      labels[2].click();
+      await stabilize(fixture, 100);
+      expect(testComponent.value()).toBe('A');
+      expect(testComponent.modelChange).not.toHaveBeenCalled();
+      expect(inputs[0].checked).toBe(true);
+      expect(inputs[2].checked).toBe(false);
+    });
+
+    it('should not change value when the group is disabled', async () => {
+      testComponent.disabled.set(true);
+      await stabilize(fixture);
+      labels[1].click();
+      await stabilize(fixture, 100);
+      expect(testComponent.value()).toBe('A');
+      expect(testComponent.modelChange).not.toHaveBeenCalled();
+      expect(inputs[0].checked).toBe(true);
+      expect(inputs[1].checked).toBe(false);
     });
   });
 
@@ -625,4 +709,25 @@ export class NzTestRadioGroupLabelNgModelComponent {
 })
 export class TestRadioGroupFinalSizeComponent {
   readonly size = signal<NzSizeLDSType>('default');
+}
+
+@Component({
+  imports: [FormsModule, NzRadioModule],
+  template: `
+    <nz-radio-group
+      nzName="nz-test-radio-plain-group"
+      [(ngModel)]="value"
+      (ngModelChange)="modelChange($event)"
+      [nzDisabled]="disabled()"
+    >
+      <label nz-radio nzValue="A">A</label>
+      <label nz-radio nzValue="B">B</label>
+      <label nz-radio nzValue="C" [nzDisabled]="true">C</label>
+    </nz-radio-group>
+  `
+})
+export class NzTestRadioPlainGroupComponent {
+  readonly value = signal('A');
+  readonly disabled = signal(false);
+  modelChange = vi.fn();
 }
