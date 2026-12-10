@@ -404,6 +404,47 @@ describe('slider', () => {
     });
   });
 
+  describe('step with a min that is not a multiple of the step', () => {
+    let fixture: ComponentFixture<SliderWithMinAndStepComponent>;
+    let testComponent: SliderWithMinAndStepComponent;
+
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(SliderWithMinAndStepComponent);
+      testComponent = fixture.componentInstance;
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      getReferenceFromFixture(fixture);
+    });
+
+    it('should count the steps from min on click', () => {
+      // The steps are 0.5, 1.5, ..., 10.5 and 13% of the track is 1.8
+      dispatchClickEventSequence(sliderNativeElement, 0.13);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(1.5);
+
+      dispatchClickEventSequence(sliderNativeElement, 1);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(10.5);
+    });
+
+    it('should not leave floating point noise in the value on keydown', async () => {
+      testComponent.min.set(0);
+      testComponent.max.set(1);
+      testComponent.step.set(0.1);
+      testComponent.value.set(0.2);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      dispatchKeyboardEvent(sliderNativeElement, 'keydown', RIGHT_ARROW);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(0.3);
+    });
+  });
+
   describe('min and max', () => {
     let fixture: ComponentFixture<SliderWithMinAndMaxComponent>;
     let trackFillElement: HTMLElement;
@@ -1035,6 +1076,18 @@ class SliderWithValueComponent {}
 })
 class SliderWithMarksComponent {
   marks: Record<number, string> = { 100: '(100%)', 0: '(0%)' };
+}
+
+@Component({
+  imports: [FormsModule, NzSliderModule],
+  template: `<nz-slider [nzMin]="min()" [nzMax]="max()" [nzStep]="step()" [ngModel]="value()" />`,
+  styles: [styles]
+})
+class SliderWithMinAndStepComponent {
+  readonly min = signal(0.5);
+  readonly max = signal(10.5);
+  readonly step = signal(1);
+  readonly value = signal(0.5);
 }
 
 @Component({

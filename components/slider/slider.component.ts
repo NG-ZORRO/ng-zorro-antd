@@ -235,9 +235,9 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
 
     const step =
       (isDecrease ? -this.nzStep : this.nzStep) * (this.nzReverse ? -1 : 1) * (this.dir() === 'rtl' ? -1 : 1);
-    const newVal = this.nzRange
-      ? (this.value as number[])[this.activeValueIndex!] + step
-      : (this.value as number) + step;
+    const newVal = this.roundToStepPrecision(
+      this.nzRange ? (this.value as number[])[this.activeValueIndex!] + step : (this.value as number) + step
+    );
     this.setActiveValue(ensureNumberInRange(newVal, this.nzMin, this.nzMax));
     this.nzOnAfterChange.emit(this.getValue(true));
   }
@@ -488,14 +488,31 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
             .sort((a, b) => a - b);
 
     if (this.nzStep !== 0 && !this.nzDots) {
-      const closestOne = Math.round(val / this.nzStep) * this.nzStep;
+      // Steps are counted from `nzMin`: the values are nzMin, nzMin + nzStep, nzMin + 2 * nzStep, ...
+      const steps = Math.round((val - this.nzMin) / this.nzStep);
+      let closestOne = this.roundToStepPrecision(this.nzMin + steps * this.nzStep);
+      if (closestOne > this.nzMax && steps > 0) {
+        closestOne = this.roundToStepPrecision(this.nzMin + (steps - 1) * this.nzStep);
+      }
       points.push(closestOne);
     }
 
     const gaps = points.map(point => Math.abs(val - point));
     const closest = points[gaps.indexOf(Math.min(...gaps))];
 
-    return this.nzStep === 0 ? closest : parseFloat(closest.toFixed(getPrecision(this.nzStep)));
+    return this.roundToStepPrecision(closest);
+  }
+
+  /**
+   * Round a value to the decimal places of the step grid, which are the larger of
+   * the decimal places of `nzStep` and `nzMin`.
+   */
+  private roundToStepPrecision(value: number): number {
+    if (this.nzStep === 0) {
+      return value;
+    }
+    const precision = Math.max(getPrecision(this.nzStep), getPrecision(this.nzMin));
+    return parseFloat(value.toFixed(precision));
   }
 
   private valueToOffset(value: number): number {
