@@ -29,4 +29,11 @@ export interface NzCustomColumn {
   fixWidth?: boolean;
 }
 
+/**
+ * Vertical scrollbar behaviour of a table with `nzScroll.y`:
+ * - `always`: the body always reserves and renders the vertical scrollbar, and the header keeps a matching gutter.
+ * - `auto`: the scrollbar (and the header gutter) is rendered only when the body content actually overflows.
+ */
+export type NzTableScrollbar = 'always' | 'auto';
+
 export type NzTableSummaryFixedType = 'top' | 'bottom';

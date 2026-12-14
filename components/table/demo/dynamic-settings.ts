@@ -37,6 +37,7 @@ interface Setting {
   expandable: boolean;
   checkbox: boolean;
   fixHeader: boolean;
+  autoScrollbar: boolean;
   noResult: boolean;
   ellipsis: boolean;
   simple: boolean;
@@ -78,6 +79,7 @@ interface Setting {
     <nz-table
       #dynamicTable
       [nzScroll]="{ x: scrollX(), y: scrollY() }"
+      [nzScrollbar]="settingValue().autoScrollbar ? 'auto' : 'always'"
       [nzData]="listOfData()"
       [nzTableLayout]="settingValue().tableLayout"
       [nzBordered]="settingValue().bordered"
@@ -163,6 +165,7 @@ export class NzDemoTableDynamicSettingsComponent implements OnInit {
     expandable: [true],
     checkbox: [true],
     fixHeader: [false],
+    autoScrollbar: [false],
     noResult: [false],
     ellipsis: [false],
     simple: [false],
@@ -191,6 +194,7 @@ export class NzDemoTableDynamicSettingsComponent implements OnInit {
     { name: 'Expandable', formControlName: 'expandable' },
     { name: 'Checkbox', formControlName: 'checkbox' },
     { name: 'Fixed Header', formControlName: 'fixHeader' },
+    { name: 'Auto Scrollbar', formControlName: 'autoScrollbar' },
     { name: 'No Result', formControlName: 'noResult' },
     { name: 'Ellipsis', formControlName: 'ellipsis' },
     { name: 'Simple Pagination', formControlName: 'simple' }
