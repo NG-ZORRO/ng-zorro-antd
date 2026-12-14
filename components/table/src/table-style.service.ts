@@ -102,6 +102,14 @@ export class NzTableStyleService {
     this.listOfAutoWidthPx$.next(listOfAutoWidth.map(width => `${width}px`));
   }
 
+  /**
+   * Drops the auto measured widths, so the columns fall back to the manual widths, are laid out again by the browser
+   * and then measured again by the measure row.
+   */
+  resetListOfAutoWidth(): void {
+    this.listOfAutoWidthPx$.next([]);
+  }
+
   setShowEmpty(showEmpty: boolean): void {
     this.showEmpty$.next(showEmpty);
   }
