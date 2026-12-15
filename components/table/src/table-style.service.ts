@@ -4,8 +4,8 @@
  */
 
 import { Injectable, TemplateRef } from '@angular/core';
-import { BehaviorSubject, combineLatest, merge, ReplaySubject } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, merge, ReplaySubject, Subject } from 'rxjs';
+import { map, withLatestFrom } from 'rxjs/operators';
 
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
@@ -29,6 +29,7 @@ export class NzTableStyleService {
     map(([widthConfig, listOfWidth]) => (widthConfig.length ? widthConfig : listOfWidth))
   );
   private listOfAutoWidthPx$ = new ReplaySubject<readonly string[]>(1);
+  private colWidthInvalidated$ = new Subject<void>();
   listOfListOfThWidthPx$ = merge(
     /** init with manual width **/
     this.manualWidthConfigPx$,
@@ -47,6 +48,11 @@ export class NzTableStyleService {
           return manualWidth;
         }
       })
+    ),
+    /** fall back to the manual widths until the columns are measured again, see `invalidateColWidth` **/
+    this.colWidthInvalidated$.pipe(
+      withLatestFrom(this.manualWidthConfigPx$),
+      map(([, manualWidth]) => manualWidth)
     )
   );
   listOfMeasureColumn$ = new ReplaySubject<readonly string[]>(1);
@@ -103,11 +109,11 @@ export class NzTableStyleService {
   }
 
   /**
-   * Drops the auto measured widths, so the columns fall back to the manual widths, are laid out again by the browser
-   * and then measured again by the measure row.
+   * Lets the colgroup fall back to the manual widths, so the browser lays the columns out again for the new body width
+   * and the measure row emits fresh widths. The last measured widths (used by sticky columns) are kept.
    */
-  resetListOfAutoWidth(): void {
-    this.listOfAutoWidthPx$.next([]);
+  invalidateColWidth(): void {
+    this.colWidthInvalidated$.next();
   }
 
   setShowEmpty(showEmpty: boolean): void {

@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { asyncScheduler, Subject, take } from 'rxjs';
+import { asyncScheduler, Observable, Subject, take } from 'rxjs';
 
 import { vi } from 'vitest';
 
@@ -34,7 +34,8 @@ import {
   NzTableModule,
   NzTableQueryParams,
   NzTableScrollbar,
-  NzTableSize
+  NzTableSize,
+  NzTableStyleService
 } from 'ng-zorro-antd/table';
 
 describe('nz-table', () => {
@@ -730,6 +731,8 @@ describe('nz-table', () => {
 
     const header = (): HTMLElement => fixture.nativeElement.querySelector('.ant-table-header');
     const body = (): HTMLElement => fixture.nativeElement.querySelector('.ant-table-body');
+    const styleService = (): NzTableStyleService =>
+      fixture.debugElement.query(By.directive(NzTableComponent)).injector.get(NzTableStyleService);
 
     /** waits for the resize observers, the `delay(0)` and the measure row debounce */
     async function settle(): Promise<void> {
@@ -738,6 +741,12 @@ describe('nz-table', () => {
         await sleep(50);
       }
       fixture.detectChanges();
+    }
+
+    function lastValue<T>(source: Observable<T>): T {
+      let value!: T;
+      source.pipe(take(1)).subscribe(v => (value = v));
+      return value;
     }
 
     /** the body never overflows horizontally, e.g. because of stale column widths after the scrollbar toggled */
@@ -754,6 +763,7 @@ describe('nz-table', () => {
       await settle();
       expect(body().style.overflowY).toBe('scroll');
       expect(header().style.overflowY).toBe(scrollbarWidth ? 'scroll' : 'hidden');
+      expectNoHorizontalOverflow();
     });
 
     it('should not render the scrollbar and the header gutter when the body does not overflow', async () => {
@@ -780,7 +790,7 @@ describe('nz-table', () => {
       expectNoHorizontalOverflow();
     });
 
-    it('should restore the default behaviour when switching back to always', async () => {
+    it('should measure the columns again when switching the mode without overflow', async () => {
       testComponent.scrollbar.set('auto');
       await settle();
       testComponent.scrollbar.set('always');
@@ -788,6 +798,55 @@ describe('nz-table', () => {
       expect(body().style.overflowY).toBe('scroll');
       expect(header().style.overflowY).toBe(scrollbarWidth ? 'scroll' : 'hidden');
       expectNoHorizontalOverflow();
+    });
+
+    it('should keep the sticky column offsets when the scrollbar appears', async () => {
+      testComponent.scrollbar.set('auto');
+      testComponent.fixed.set(true);
+      testComponent.scroll.set({ x: '800px', y: '240px' });
+      await settle();
+      const secondFixedCell = (): HTMLElement => header().querySelectorAll<HTMLElement>('th')[1];
+      const offset = secondFixedCell().style.left;
+      expect(offset).not.toBe('0px');
+
+      testComponent.data.set(createScrollbarData(30));
+      await settle();
+      expect(secondFixedCell().style.left).toBe(offset);
+    });
+
+    it('should reset the scrollbar state when the vertical scroll is removed', async () => {
+      testComponent.scrollbar.set('auto');
+      testComponent.data.set(createScrollbarData(30));
+      await settle();
+
+      testComponent.scroll.set({});
+      await settle();
+      testComponent.data.set(createScrollbarData(3));
+      testComponent.scroll.set({ y: '240px' });
+      await settle();
+
+      const hostWidth = Math.floor(
+        fixture.debugElement.query(By.directive(NzTableComponent)).nativeElement.getBoundingClientRect().width
+      );
+      expect(lastValue(styleService().hostWidth$)).toBe(hostWidth);
+    });
+  });
+
+  describe('nz-table virtual scroll with nzScrollbar auto', () => {
+    it('should keep reserving the scrollbar width, as the viewport always shows it', async () => {
+      const fixture = TestBed.createComponent(NzTestTableVirtualScrollbarComponent);
+      for (let i = 0; i < 4; i++) {
+        fixture.detectChanges();
+        await sleep(50);
+      }
+      const table = fixture.debugElement.query(By.directive(NzTableComponent));
+      const hostWidth = Math.floor(table.nativeElement.getBoundingClientRect().width);
+      let value = 0;
+      table.injector
+        .get(NzTableStyleService)
+        .hostWidth$.pipe(take(1))
+        .subscribe(v => (value = v));
+      expect(value).toBe(hostWidth - measureScrollbar('vertical'));
     });
   });
 });
@@ -1162,8 +1221,50 @@ function createScrollbarData(length: number): Array<{ id: number; name: string }
     <nz-table
       #nzTable
       [nzData]="data()"
-      [nzScroll]="{ y: '240px' }"
+      [nzScroll]="scroll()"
       [nzScrollbar]="scrollbar()"
+      [nzShowPagination]="false"
+      [nzFrontPagination]="false"
+    >
+      <thead>
+        <tr>
+          <th nzWidth="100px" [nzLeft]="fixed()">ID</th>
+          <th nzWidth="150px" [nzLeft]="fixed()">NAME</th>
+          <th>ADDRESS</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of nzTable.data; track item.id) {
+          <tr>
+            <td [nzLeft]="fixed()">{{ item.id }}</td>
+            <td [nzLeft]="fixed()">{{ item.name }}</td>
+            <td>address {{ item.id }}</td>
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    @import './testing.less';
+  `
+})
+export class NzTestTableScrollbarComponent {
+  readonly data = signal(createScrollbarData(3));
+  readonly scrollbar = signal<NzTableScrollbar>('always');
+  readonly scroll = signal<{ x?: string; y?: string }>({ y: '240px' });
+  readonly fixed = signal(false);
+}
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <nz-table
+      #nzTable
+      [nzData]="data"
+      [nzScroll]="{ y: '240px' }"
+      nzScrollbar="auto"
+      [nzVirtualItemSize]="54"
       [nzShowPagination]="false"
       [nzFrontPagination]="false"
     >
@@ -1174,17 +1275,20 @@ function createScrollbarData(length: number): Array<{ id: number; name: string }
         </tr>
       </thead>
       <tbody>
-        @for (item of nzTable.data; track item.id) {
+        <ng-template nz-virtual-scroll let-item>
           <tr>
             <td>{{ item.id }}</td>
             <td>{{ item.name }}</td>
           </tr>
-        }
+        </ng-template>
       </tbody>
     </nz-table>
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    @import './testing.less';
   `
 })
-export class NzTestTableScrollbarComponent {
-  readonly data = signal(createScrollbarData(3));
-  readonly scrollbar = signal<NzTableScrollbar>('always');
+export class NzTestTableVirtualScrollbarComponent {
+  readonly data = createScrollbarData(100);
 }
