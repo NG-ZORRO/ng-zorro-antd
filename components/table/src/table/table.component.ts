@@ -364,6 +364,10 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     if (nzScroll) {
       this.setScrollOnChanges();
     }
+    if (nzScrollbar && !nzScrollbar.firstChange) {
+      // the scrollbar gutter may change without the inner scroll component reporting it
+      this.nzTableStyleService.invalidateColWidth();
+    }
     if ((nzScroll || nzScrollbar) && this.hostWidth) {
       this.updateHostWidth();
     }
@@ -396,13 +400,14 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   onVerticalScrollbarChange(hasVerticalScrollbar: boolean): void {
     this.hasVerticalScrollbar = hasVerticalScrollbar;
     this.updateHostWidth();
-    // The auto measured column widths were computed for the previous body width (with / without scrollbar):
-    // reset them so that the columns are measured again and header / body stay aligned.
-    this.nzTableStyleService.resetListOfAutoWidth();
+    // The auto measured column widths were computed for the previous body width (with / without scrollbar)
+    this.nzTableStyleService.invalidateColWidth();
   }
 
   private updateHostWidth(): void {
-    const reserveScrollbar = !!this.scrollY && (this.nzScrollbar !== 'auto' || this.hasVerticalScrollbar);
+    // virtual scroll ignores `nzScrollbar`: its viewport always shows the scrollbar
+    const reserveScrollbar =
+      !!this.scrollY && (this.nzScrollbar !== 'auto' || !!this.nzVirtualScrollDirective || this.hasVerticalScrollbar);
     const scrollBarWidth = reserveScrollbar ? this.verticalScrollBarWidth : 0;
     this.nzTableStyleService.hostWidth$.next(Math.floor(this.hostWidth - scrollBarWidth));
   }
@@ -410,6 +415,10 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   private setScrollOnChanges(): void {
     this.scrollX = (this.nzScroll && this.nzScroll.x) || null;
     this.scrollY = (this.nzScroll && this.nzScroll.y) || null;
+    if (!this.scrollY) {
+      // the inner scroll component (and its scrollbar state) is destroyed or no longer scrolls vertically
+      this.hasVerticalScrollbar = false;
+    }
     this.nzTableStyleService.setScroll(this.scrollX, this.scrollY);
   }
 
