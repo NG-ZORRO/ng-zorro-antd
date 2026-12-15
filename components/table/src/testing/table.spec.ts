@@ -316,7 +316,11 @@ describe('nz-table', () => {
       expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['A'] }] }]);
     });
 
-    it('should emit the initial query even while the same selection is repeatedly rebound', async () => {
+    it.each([
+      { multiple: true, expected: ['A'] },
+      { multiple: false, expected: 'A' }
+    ])('should emit the initial query on rebind (nzFilterMultiple=$multiple)', async ({ multiple, expected }) => {
+      testComponent.multiple.set(multiple);
       const rebind = (): void => {
         testComponent.setFilter('A');
         fixture.detectChanges();
@@ -328,7 +332,7 @@ describe('nz-table', () => {
       await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersToNextTimerAsync();
 
-      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['A'] }] }]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: expected }] }]);
     });
 
     it.each([
@@ -369,6 +373,29 @@ describe('nz-table', () => {
       await vi.runAllTimersAsync();
 
       expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: ['A'] }] }]);
+    });
+
+    it.each([
+      { change: 'added', initial: [] },
+      { change: 'replaced', initial: ['age'] }
+    ])('should emit the new page with the current sort keys when a column is $change', async ({ initial }) => {
+      testComponent.extraSortKeys.set(initial);
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(2);
+      testComponent.extraSortKeys.set(['city']);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([
+        {
+          pageIndex: 2,
+          sort: [
+            { key: 'name', value: null },
+            { key: 'city', value: 'ascend' }
+          ]
+        }
+      ]);
     });
 
     it('should still apply each client-side filter while the query is pending', async () => {
@@ -634,6 +661,9 @@ describe('nz-table', () => {
             >
               Name
             </th>
+            @for (key of extraSortKeys(); track key) {
+              <th [nzColumnKey]="key" [nzSortFn]="true" nzSortOrder="ascend">{{ key }}</th>
+            }
           </tr>
         </thead>
       }
@@ -646,6 +676,7 @@ class NzTestTableFilterQueryComponent {
   readonly pageIndex = signal(1);
   readonly pageSize = signal(10);
   readonly showHeader = signal(true);
+  readonly extraSortKeys = signal<string[]>([]);
   readonly multiple = signal(true);
   readonly filters = signal<NzTableFilterList>([]);
   readonly filter = (values: string[], row: string): boolean => values.includes(row);
