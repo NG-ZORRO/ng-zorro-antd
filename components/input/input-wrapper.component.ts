@@ -222,7 +222,8 @@ export class NzInputWrapperComponent {
       this.nzShowCount() ||
       this.inputPasswordDir
   );
-  protected readonly hasAffix = computed(() => this.hasPrefix() || this.hasSuffix());
+  private readonly registeredAffixes = signal(0);
+  protected readonly hasAffix = computed(() => this.registeredAffixes() > 0 || this.hasPrefix() || this.hasSuffix());
   protected readonly hasAddonBefore = computed(() => !!this.nzAddonBefore() || !!this.addonBefore());
   protected readonly hasAddonAfter = computed(
     () => !!this.nzAddonAfter() || !!this.addonAfter() || !!this.inputSearchDir
@@ -315,6 +316,14 @@ export class NzInputWrapperComponent {
     }
     return false;
   });
+
+  registerAffix(): void {
+    this.registeredAffixes.update(count => count + 1);
+  }
+
+  unregisterAffix(): void {
+    this.registeredAffixes.update(count => count - 1);
+  }
 
   constructor() {
     const destroyRef = inject(DestroyRef);

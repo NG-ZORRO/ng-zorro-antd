@@ -507,7 +507,7 @@ class InputAllowClearTestComponent {
       </ng-container>
     </nz-input-wrapper>
 
-    <nz-table></nz-table>
+    <nz-table />
   `
 })
 class InputWrapperWithTableTestComponent {
