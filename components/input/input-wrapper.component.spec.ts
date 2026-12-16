@@ -12,6 +12,7 @@ import { vi } from 'vitest';
 
 import { updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { NzSizeLDSType, NzVariant } from 'ng-zorro-antd/core/types';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 import { NzCountConfig } from './input-wrapper.component';
 import { NzInputModule } from './input.module';
@@ -149,6 +150,15 @@ describe('input-wrapper', () => {
     inputElement.blur();
     await stabilize(fixture);
     expect(component.withContentMix().nativeElement.querySelector('.ant-input-affix-wrapper-focused')).toBeFalsy();
+  });
+});
+
+describe('input-wrapper with table', () => {
+  it('should apply affix classes on initial render', () => {
+    const fixture = TestBed.createComponent(InputWrapperWithTableTestComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('nz-input-wrapper').classList).toContain('ant-input-affix-wrapper');
   });
 });
 
@@ -485,6 +495,23 @@ class InputAllowClearTestComponent {
   readonly readonly = signal(false);
 
   onClear(): void {}
+}
+
+@Component({
+  imports: [NzInputModule, ReactiveFormsModule, NzTableModule],
+  template: `
+    <nz-input-wrapper>
+      <input nz-input [formControl]="control" />
+      <ng-container nzInputSuffix>
+        <span nz-icon nzType="search"></span>
+      </ng-container>
+    </nz-input-wrapper>
+
+    <nz-table></nz-table>
+  `
+})
+class InputWrapperWithTableTestComponent {
+  readonly control = new FormControl('');
 }
 
 @Component({
