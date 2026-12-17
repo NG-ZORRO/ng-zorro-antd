@@ -462,6 +462,35 @@ describe('slider', () => {
 
       expect(sliderInstance.value).toBe(2e-7);
     });
+
+    it('should stop at the last step below a max that is not on the step grid', async () => {
+      testComponent.min.set(0);
+      testComponent.max.set(10.6);
+      testComponent.step.set(1);
+      testComponent.value.set(0);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      // 10.6 is 10.6 steps from min, which rounds to 11, past max
+      dispatchClickEventSequence(sliderNativeElement, 1);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(10);
+    });
+
+    it('should keep a step smaller than 1e-100 on keydown', async () => {
+      testComponent.min.set(0);
+      testComponent.max.set(1e-99);
+      testComponent.step.set(1e-101);
+      testComponent.value.set(0);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      dispatchKeyboardEvent(sliderNativeElement, 'keydown', RIGHT_ARROW);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(1e-101);
+    });
   });
 
   describe('min and max', () => {
