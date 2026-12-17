@@ -512,7 +512,8 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
       return value;
     }
     const precision = Math.max(getPrecision(this.nzStep), getPrecision(this.nzMin));
-    return parseFloat(value.toFixed(precision));
+    // toFixed only takes up to 100 digits
+    return precision <= 100 ? parseFloat(value.toFixed(precision)) : value;
   }
 
   private valueToOffset(value: number): number {

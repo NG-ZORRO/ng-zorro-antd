@@ -443,6 +443,25 @@ describe('slider', () => {
 
       expect(sliderInstance.value).toBe(0.3);
     });
+
+    it('should keep a step written in exponent form on keydown', async () => {
+      testComponent.min.set(0);
+      testComponent.max.set(1);
+      testComponent.step.set(1e-7);
+      testComponent.value.set(0);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      dispatchKeyboardEvent(sliderNativeElement, 'keydown', RIGHT_ARROW);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(1e-7);
+
+      dispatchKeyboardEvent(sliderNativeElement, 'keydown', RIGHT_ARROW);
+      fixture.detectChanges();
+
+      expect(sliderInstance.value).toBe(2e-7);
+    });
   });
 
   describe('min and max', () => {
