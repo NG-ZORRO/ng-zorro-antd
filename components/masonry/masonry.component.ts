@@ -28,6 +28,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { NzResizeObserverFactory } from 'ng-zorro-antd/cdk/resize-observer';
+import { isAnimationEnabled } from 'ng-zorro-antd/core/animation';
 import { gridResponsiveMap, NzBreakpointService } from 'ng-zorro-antd/core/services';
 import { arraysEqual, isTemplateRef } from 'ng-zorro-antd/core/util';
 
@@ -76,8 +77,9 @@ function itemTrackKey(item: NzMasonryItem, index: number): string | number {
         class="ant-masonry-item"
         [class]="semanticClasses()?.item"
         [style]="item.style"
-        animate.enter="ant-masonry-item-enter"
-        animate.leave="ant-masonry-item-leave"
+        [style.transition]="animationEnabled() ? null : 'none'"
+        [animate.enter]="animationEnabled() ? 'ant-masonry-item-enter' : []"
+        [animate.leave]="animationEnabled() ? 'ant-masonry-item-leave' : []"
       >
         @if (item.template) {
           <ng-container [ngTemplateOutlet]="item.template" [ngTemplateOutletContext]="item.context" />
@@ -106,6 +108,7 @@ export class NzMasonryComponent<T = unknown> {
   private readonly breakpointService = inject(NzBreakpointService);
   private readonly observerFactory = inject(NzResizeObserverFactory);
   protected readonly dir = inject(Directionality).valueSignal;
+  protected readonly animationEnabled = isAnimationEnabled(() => true);
 
   private readonly screens = this.platform.isBrowser
     ? toSignal(this.breakpointService.subscribe(gridResponsiveMap, true))
@@ -288,7 +291,10 @@ export class NzMasonryComponent<T = unknown> {
         if (!target) {
           return;
         }
-        const heights = target.elements.map(element => element.nativeElement.getBoundingClientRect().height);
+        // Read the fractional border-box height in layout pixels, before any ancestor transforms.
+        const heights = target.elements.map(
+          ({ nativeElement }) => parseFloat(getComputedStyle(nativeElement).height) || 0
+        );
         const previous = this.measurement();
         if (target !== previous?.target || !arraysEqual(heights, previous.heights)) {
           this.measurement.set({ target, heights });

@@ -8,6 +8,7 @@ import { Component, signal, ViewEncapsulation } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { NzResizeObserverFactory } from 'ng-zorro-antd/cdk/resize-observer';
+import { provideNzNoAnimation } from 'ng-zorro-antd/core/animation';
 import { provideMockDirectionality } from 'ng-zorro-antd/core/testing';
 import {
   NzMasonryColumns,
@@ -58,11 +59,6 @@ interface CardData {
   styles: `
     @import './style/testing.less';
 
-    .ant-masonry-item {
-      transition: none !important;
-      animation: none !important;
-    }
-
     .masonry-test-card {
       overflow: hidden;
     }
@@ -111,11 +107,38 @@ describe('nz-masonry', () => {
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideMockDirectionality()] });
+    TestBed.configureTestingModule({
+      animationsEnabled: true,
+      providers: [provideMockDirectionality(), provideNzNoAnimation()]
+    });
     fixture = TestBed.createComponent(NzMasonryTestComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
     root = (fixture.nativeElement as HTMLElement).querySelector('nz-masonry')!;
+  });
+
+  it('keeps fractional layout heights inside a scaled parent', async () => {
+    root.parentElement!.style.transform = 'scale(0.5)';
+    component.columns.set(1);
+    component.items.set(cards(100.5, 100.5));
+    await settle();
+
+    expect(height()).toBe(100.5);
+    expect(tops()).toEqual([0, 50.25]);
+    root.parentElement!.style.transform = '';
+    expect(height()).toBe(201);
+    expect(tops()).toEqual([0, 100.5]);
+  });
+
+  it('disables item transitions and removes cards without a fade when animations are disabled', async () => {
+    component.items.set(cards(40, 60));
+    await settle();
+    expect(getComputedStyle(items()[0]).transitionDuration).toBe('0s');
+    expect(root.getAnimations({ subtree: true })).toHaveLength(0);
+
+    component.items.set(cards(40));
+    await fixture.whenStable();
+    expect(items()).toHaveLength(1);
   });
 
   it('measures actual items, places them in input order and excludes the final vertical gap', async () => {
