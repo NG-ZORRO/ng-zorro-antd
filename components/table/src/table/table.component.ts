@@ -45,6 +45,7 @@ import {
   NzTablePaginationPosition,
   NzTablePaginationType,
   NzTableQueryParams,
+  NzTableScrollbar,
   NzTableSize,
   NzTableSummaryFixedType
 } from '../table.types';
@@ -92,6 +93,8 @@ const NZ_CONFIG_MODULE_NAME: NzConfigKey = 'table';
             [tfootTemplate]="tfootTemplate"
             [tfootFixed]="tfootFixed"
             [verticalScrollBarWidth]="verticalScrollBarWidth"
+            [scrollbar]="nzScrollbar"
+            (verticalScrollbarChange)="onVerticalScrollbarChange($event)"
             [virtualTemplate]="nzVirtualScrollDirective ? nzVirtualScrollDirective.templateRef : null"
             [virtualItemSize]="nzVirtualItemSize"
             [virtualMaxBufferPx]="nzVirtualMaxBufferPx"
@@ -202,6 +205,11 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   @Input({ transform: booleanAttribute }) @WithConfig() nzHideOnSinglePage: boolean = false;
   @Input({ transform: booleanAttribute }) @WithConfig() nzShowQuickJumper: boolean = false;
   @Input({ transform: booleanAttribute }) @WithConfig() nzSimple: boolean = false;
+  /**
+   * Vertical scrollbar behaviour when `nzScroll.y` is set.
+   * `'auto'` renders the scrollbar (and the header gutter) only when the body content overflows.
+   */
+  @Input() @WithConfig() nzScrollbar: NzTableScrollbar = 'always';
   @Output() readonly nzPageSizeChange = new EventEmitter<number>();
   @Output() readonly nzPageIndexChange = new EventEmitter<number>();
   @Output() readonly nzQueryParams = new EventEmitter<NzTableQueryParams>();
@@ -226,6 +234,9 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   nzVirtualScrollDirective!: NzTableVirtualScrollDirective<T>;
   @ViewChild(NzTableInnerScrollComponent) nzTableInnerScrollComponent!: NzTableInnerScrollComponent<T>;
   verticalScrollBarWidth = 0;
+  /** Whether the scrollable body currently shows a vertical scrollbar (only tracked when `nzScrollbar` is `'auto'`). */
+  private hasVerticalScrollbar = false;
+  private hostWidth = 0;
   onPageSizeChange(size: number): void {
     this.nzTableDataService.updatePageSize(size);
   }
@@ -330,7 +341,8 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
       nzCustomColumn,
       nzWidthConfig,
       nzNoResult,
-      nzTemplateMode
+      nzTemplateMode,
+      nzScrollbar
     } = changes;
     if (nzPageIndex) {
       this.nzTableDataService.updatePageIndex(this.nzPageIndex);
@@ -352,6 +364,13 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     if (nzScroll) {
       this.setScrollOnChanges();
     }
+    if (nzScrollbar && !nzScrollbar.firstChange) {
+      // the scrollbar gutter may change without the inner scroll component reporting it
+      this.nzTableStyleService.invalidateColWidth();
+    }
+    if ((nzScroll || nzScrollbar) && this.hostWidth) {
+      this.updateHostWidth();
+    }
     if (nzWidthConfig) {
       this.nzTableStyleService.setTableWidthConfig(this.nzWidthConfig);
     }
@@ -368,23 +387,38 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   ngAfterViewInit(): void {
     this.nzResizeObserver
       .observe(this.elementRef)
-      .pipe(
-        map(([entry]) => {
-          const { width } = entry.target.getBoundingClientRect();
-          const scrollBarWidth = this.scrollY ? this.verticalScrollBarWidth : 0;
-          return Math.floor(width - scrollBarWidth);
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(this.nzTableStyleService.hostWidth$);
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([entry]) => {
+        this.hostWidth = entry.target.getBoundingClientRect().width;
+        this.updateHostWidth();
+      });
     if (this.nzTableInnerScrollComponent && this.nzTableInnerScrollComponent.cdkVirtualScrollViewport) {
       this.cdkVirtualScrollViewport = this.nzTableInnerScrollComponent.cdkVirtualScrollViewport;
     }
   }
 
+  onVerticalScrollbarChange(hasVerticalScrollbar: boolean): void {
+    this.hasVerticalScrollbar = hasVerticalScrollbar;
+    this.updateHostWidth();
+    // The auto measured column widths were computed for the previous body width (with / without scrollbar)
+    this.nzTableStyleService.invalidateColWidth();
+  }
+
+  private updateHostWidth(): void {
+    // virtual scroll ignores `nzScrollbar`: its viewport always shows the scrollbar
+    const reserveScrollbar =
+      !!this.scrollY && (this.nzScrollbar !== 'auto' || !!this.nzVirtualScrollDirective || this.hasVerticalScrollbar);
+    const scrollBarWidth = reserveScrollbar ? this.verticalScrollBarWidth : 0;
+    this.nzTableStyleService.hostWidth$.next(Math.floor(this.hostWidth - scrollBarWidth));
+  }
+
   private setScrollOnChanges(): void {
     this.scrollX = (this.nzScroll && this.nzScroll.x) || null;
     this.scrollY = (this.nzScroll && this.nzScroll.y) || null;
+    if (!this.scrollY) {
+      // the inner scroll component (and its scrollbar state) is destroyed or no longer scrolls vertically
+      this.hasVerticalScrollbar = false;
+    }
     this.nzTableStyleService.setScroll(this.scrollX, this.scrollY);
   }
 
