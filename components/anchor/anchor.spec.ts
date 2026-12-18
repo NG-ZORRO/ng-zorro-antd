@@ -58,13 +58,13 @@ describe('anchor', () => {
       expect(context._scroll).toHaveBeenCalled();
     });
 
-    it('should be activated when scrolling to the anchor', async () => {
+    it('should activate the anchor immediately on the first scroll', async () => {
       expect(context._scroll).not.toHaveBeenCalled();
       page.scrollTo();
+      expect(context._scroll).toHaveBeenCalled();
       await sleep(throttleTime);
       const inkNode = page.getEl('.ant-anchor-ink-ball');
       expect(+inkNode.style.top!.replace('px', '')).toBeGreaterThan(0);
-      expect(context._scroll).toHaveBeenCalled();
     });
 
     it('should be activated when scrolling to the anchor - horizontal', async () => {
