@@ -27,6 +27,7 @@ export default {
       weekPlaceholder: 'Sélectionner une semaine',
       rangePlaceholder: ['Date de début', 'Date de fin'],
       rangeYearPlaceholder: ['Année de début', 'Année de fin'],
+      rangeQuarterPlaceholder: ['Trimestre de début', 'Trimestre de fin'],
       rangeMonthPlaceholder: ['Mois de début', 'Mois de fin'],
       rangeWeekPlaceholder: ['Semaine de début', 'Semaine de fin'],
       locale: 'fr_FR',
@@ -87,6 +88,7 @@ export default {
       year: 'Année',
       timeSelect: "Sélectionner l'heure",
       dateSelect: 'Sélectionner la date',
+      weekSelect: 'Choisissez une semaine',
       monthSelect: 'Choisissez un mois',
       yearSelect: 'Choisissez une année',
       decadeSelect: 'Choisissez une décennie',
@@ -127,6 +129,8 @@ export default {
     cancelSort: 'Annuler le tri',
     filterEmptyText: 'Aucun filtre',
     emptyText: 'Aucune donnée',
+    filterCheckall: 'Tout sélectionner',
+    filterSearchPlaceholder: 'Rechercher dans les filtres',
     selectNone: 'Désélectionner toutes les données'
   },
   Modal: {
@@ -191,5 +195,15 @@ export default {
     expired: 'QR code expiré',
     refresh: 'Rafraîchir',
     scanned: 'Scanné'
+  },
+  CheckList: {
+    checkList: 'Liste de contrôle',
+    checkListFinish: 'Vous avez terminé la liste avec succès !',
+    checkListClose: 'Fermer',
+    checkListFooter: "La liste de contrôle n'est plus nécessaire",
+    checkListCheck: 'Voulez-vous fermer la liste ?',
+    ok: 'OK',
+    cancel: 'Annuler',
+    checkListCheckOther: 'Ne plus afficher'
   }
 };
