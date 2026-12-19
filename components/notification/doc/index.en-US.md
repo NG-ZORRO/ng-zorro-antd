@@ -64,6 +64,7 @@ You can use `NzConfigService` to configure this component globally. Please check
 | `nzAnimate`      | Whether to turn on animation                                                            | `boolean`                                                                       | `true`       |
 | `nzTop`          | The top of the notification when it pops up from the top.                               | `string`                                                                        | `'24px'`     |
 | `nzBottom`       | The bottom of the notification when it pops up from the bottom.                         | `string`                                                                        | `'24px'`     |
+| `nzZIndex`       | The z-index of the notification overlay, applied when the container is created          | `number`                                                                        | `1010`       |
 | `nzPlacement`    | Popup position, optional `topLeft` `topRight` `bottomLeft` `bottomRight` `top` `bottom` | `'topLeft' \| 'topRight' \| 'bottomLeft' \| 'bottomRight' \| 'top' \| 'bottom'` | `'topRight'` |
 | `nzDirection`    | Direction of the text in the notification                                               | `'ltr' \| 'rtl'`                                                                | -            |
 
