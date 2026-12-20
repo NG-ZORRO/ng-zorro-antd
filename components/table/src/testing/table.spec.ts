@@ -11,6 +11,7 @@ import { take } from 'rxjs/operators';
 
 import { vi } from 'vitest';
 
+import { NzConfigService } from 'ng-zorro-antd/core/config';
 import { sleep, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { measureScrollbar } from 'ng-zorro-antd/core/util';
 import { NzI18nService } from 'ng-zorro-antd/i18n';
@@ -417,6 +418,76 @@ describe('nz-table', () => {
       expectNoHorizontalOverflow();
     });
 
+    it('should keep the gutter right when switching the mode while the body overflows', async () => {
+      testComponent.data.set(createScrollbarData(30));
+      testComponent.scrollbar.set('always');
+      await settle();
+
+      testComponent.scrollbar.set('auto');
+      await settle();
+      expect(header().style.overflowY).toBe(scrollbarWidth ? 'scroll' : 'hidden');
+      expectNoHorizontalOverflow();
+
+      testComponent.scrollbar.set('always');
+      await settle();
+      expect(header().style.overflowY).toBe(scrollbarWidth ? 'scroll' : 'hidden');
+      expectNoHorizontalOverflow();
+    });
+
+    it('should refresh the columns when switching the global mode both ways', async () => {
+      const configService = TestBed.inject(NzConfigService);
+      configService.set('table', { nzScrollbar: 'auto' });
+      const globalFixture = TestBed.createComponent(NzTestTableGlobalScrollbarComponent);
+
+      const settleGlobalFixture = async (): Promise<void> => {
+        for (let i = 0; i < 4; i++) {
+          globalFixture.detectChanges();
+          await sleep(50);
+        }
+        globalFixture.detectChanges();
+      };
+
+      await settleGlobalFixture();
+      const getBody = (): HTMLElement => globalFixture.nativeElement.querySelector('.ant-table-body');
+      const tableDebug = globalFixture.debugElement.query(By.directive(NzTableComponent));
+      const globalTable = tableDebug.componentInstance as NzTableComponent<unknown>;
+      const globalStyleService = tableDebug.injector.get(NzTableStyleService);
+      const invalidateColWidth = vi.spyOn(globalStyleService, 'invalidateColWidth');
+      const hostWidth = Math.floor(tableDebug.nativeElement.getBoundingClientRect().width);
+
+      // overlay scrollbars in this runner: fake a 15px gutter so hostWidth$ can tell the two modes apart
+      globalTable.verticalScrollBarWidth = 15;
+      // baseline: 'auto' without overflow reserves no gutter
+      expect(lastValue(globalStyleService.hostWidth$)).toBe(hostWidth);
+
+      configService.set('table', { nzScrollbar: 'always' });
+      await settleGlobalFixture();
+      expect(globalTable.nzScrollbar).toBe('always');
+      expect(invalidateColWidth).toHaveBeenCalledTimes(1);
+      expect(getBody().scrollWidth).toBe(getBody().clientWidth);
+      const gutter = getBody().offsetWidth - getBody().clientWidth || globalTable.verticalScrollBarWidth;
+      expect(lastValue(globalStyleService.hostWidth$)).toBe(hostWidth - gutter);
+
+      configService.set('table', { nzScrollbar: 'auto' });
+      await settleGlobalFixture();
+      expect(invalidateColWidth).toHaveBeenCalledTimes(2);
+      expect(getBody().scrollWidth).toBe(getBody().clientWidth);
+      expect(lastValue(globalStyleService.hostWidth$)).toBe(hostWidth);
+    });
+
+    it('should keep an explicit mode authoritative over global config', async () => {
+      const configService = TestBed.inject(NzConfigService);
+      testComponent.scrollbar.set('always');
+      await settle();
+
+      configService.set('table', { nzScrollbar: 'auto' });
+      await settle();
+
+      expect(body().style.overflowY).toBe('scroll');
+      expect(header().style.overflowY).toBe(scrollbarWidth ? 'scroll' : 'hidden');
+      expectNoHorizontalOverflow();
+    });
+
     it('should keep the sticky column offsets when the scrollbar appears', async () => {
       testComponent.scrollbar.set('auto');
       testComponent.fixed.set(true);
@@ -764,6 +835,45 @@ export class NzTestTableScrollbarComponent {
   readonly scrollbar = signal<NzTableScrollbar>('always');
   readonly scroll = signal<{ x?: string; y?: string }>({ y: '240px' });
   readonly fixed = signal(false);
+}
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <div class="global-scrollbar-table">
+      <nz-table [nzData]="data" [nzScroll]="{ y: '225px' }" [nzShowPagination]="false" [nzFrontPagination]="false">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>NAME</th>
+            <th>ADDRESS</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of data; track item.id) {
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.name }}</td>
+              <td>address {{ item.id }}</td>
+              <td>active</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    @import './testing.less';
+
+    .global-scrollbar-table {
+      width: 760px;
+    }
+  `
+})
+export class NzTestTableGlobalScrollbarComponent {
+  readonly data = createScrollbarData(3);
 }
 
 @Component({

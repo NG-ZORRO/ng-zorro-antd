@@ -8,8 +8,11 @@ import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ContentChild,
+  DestroyRef,
+  ElementRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -21,10 +24,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   booleanAttribute,
-  inject,
-  DestroyRef,
-  ElementRef,
-  ChangeDetectorRef
+  inject
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest } from 'rxjs';
@@ -169,6 +169,7 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   private nzTableDataService = inject(NzTableDataService<T>);
   protected readonly dir = inject(Directionality).valueSignal;
   private destroyRef = inject(DestroyRef);
+  private effectiveScrollbarMode: NzTableScrollbar;
 
   @Input() nzTableLayout: NzTableLayout = 'auto';
   @Input() nzShowTotal: TemplateRef<{ $implicit: number; range: [number, number] }> | null = null;
@@ -246,7 +247,11 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   }
 
   constructor() {
-    onConfigChangeEventForComponent(NZ_CONFIG_MODULE_NAME, () => this.cdr.markForCheck());
+    this.effectiveScrollbarMode = this.nzScrollbar;
+    onConfigChangeEventForComponent(NZ_CONFIG_MODULE_NAME, () => {
+      this.cdr.markForCheck();
+      this.refreshScrollbarMode();
+    });
   }
 
   ngOnInit(): void {
@@ -364,11 +369,10 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     if (nzScroll) {
       this.setScrollOnChanges();
     }
-    if (nzScrollbar && !nzScrollbar.firstChange) {
-      // the scrollbar gutter may change without the inner scroll component reporting it
-      this.nzTableStyleService.invalidateColWidth();
+    if (nzScrollbar) {
+      this.refreshScrollbarMode();
     }
-    if ((nzScroll || nzScrollbar) && this.hostWidth) {
+    if (nzScroll && this.hostWidth) {
       this.updateHostWidth();
     }
     if (nzWidthConfig) {
@@ -402,6 +406,19 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     this.updateHostWidth();
     // The auto measured column widths were computed for the previous body width (with / without scrollbar)
     this.nzTableStyleService.invalidateColWidth();
+  }
+
+  private refreshScrollbarMode(): void {
+    const effectiveMode = this.nzScrollbar;
+    if (effectiveMode === this.effectiveScrollbarMode) {
+      return;
+    }
+    this.effectiveScrollbarMode = effectiveMode;
+    // The gutter may change without the inner scroll component reporting a scrollbar state change.
+    this.nzTableStyleService.invalidateColWidth();
+    if (this.hostWidth) {
+      this.updateHostWidth();
+    }
   }
 
   private updateHostWidth(): void {
