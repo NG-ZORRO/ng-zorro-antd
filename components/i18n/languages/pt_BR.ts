@@ -26,7 +26,8 @@ export default {
       monthPlaceholder: 'Selecionar mês',
       weekPlaceholder: 'Selecionar semana',
       rangePlaceholder: ['Data inicial', 'Data final'],
-      rangeYearPlaceholder: ['Ano inicial', 'Ano Final'],
+      rangeYearPlaceholder: ['Ano inicial', 'Ano final'],
+      rangeQuarterPlaceholder: ['Trimestre inicial', 'Trimestre final'],
       rangeMonthPlaceholder: ['Mês inicial', 'Mês final'],
       rangeWeekPlaceholder: ['Semana inicial', 'Semana final'],
       locale: 'pt_BR',
@@ -76,7 +77,7 @@ export default {
       monthPlaceholder: 'Selecionar mês',
       weekPlaceholder: 'Selecionar semana',
       rangePlaceholder: ['Data inicial', 'Data final'],
-      rangeYearPlaceholder: ['Ano inicial', 'Ano Final'],
+      rangeYearPlaceholder: ['Ano inicial', 'Ano final'],
       rangeMonthPlaceholder: ['Mês inicial', 'Mês final'],
       rangeWeekPlaceholder: ['Semana inicial', 'Semana final'],
       locale: 'pt_BR',
@@ -126,13 +127,15 @@ export default {
     selectAll: 'Selecionar página atual',
     selectInvert: 'Inverter seleção',
     selectionAll: 'Selecionar todo o conteúdo',
-    sortTitle: 'Ordenar título',
+    sortTitle: 'Ordenar',
     expand: 'Expandir linha',
     collapse: 'Colapsar linha',
-    triggerDesc: 'Clique organiza por descendente',
-    triggerAsc: 'Clique organiza por ascendente',
-    cancelSort: 'Clique para cancelar organização',
-    selectNone: 'Apagar todo o conteúdo'
+    triggerDesc: 'Clique para ordenar em ordem decrescente',
+    triggerAsc: 'Clique para ordenar em ordem crescente',
+    cancelSort: 'Clique para cancelar a ordenação',
+    filterCheckall: 'Selecionar todos os itens',
+    filterSearchPlaceholder: 'Procurar nos filtros',
+    selectNone: 'Desmarcar todo o conteúdo'
   },
   Modal: {
     okText: 'OK',
@@ -147,7 +150,7 @@ export default {
     titles: ['', ''],
     searchPlaceholder: 'Procurar',
     itemUnit: 'item',
-    itemsUnit: 'items',
+    itemsUnit: 'itens',
     remove: 'Remover',
     selectCurrent: 'Selecionar página atual',
     removeCurrent: 'Remover página atual',
@@ -181,13 +184,28 @@ export default {
     preview: 'Pré-visualização'
   },
   CronExpression: {
-    cronError: 'Erro verifique as informações',
+    cronError: 'Expressão cron inválida',
     second: 'Segundo',
     minute: 'Minuto',
     hour: 'Hora',
     day: 'Dia',
     month: 'Mês',
     week: 'Semana'
+  },
+  QRCode: {
+    expired: 'QR code expirado',
+    refresh: 'Atualizar',
+    scanned: 'Escaneado'
+  },
+  CheckList: {
+    checkList: 'Lista de verificação',
+    checkListFinish: 'Você concluiu a lista com sucesso!',
+    checkListClose: 'Fechar',
+    checkListFooter: 'A lista de verificação não é mais necessária',
+    checkListCheck: 'Deseja fechar a lista?',
+    ok: 'OK',
+    cancel: 'Cancelar',
+    checkListCheckOther: 'Não mostrar novamente'
   },
   Form: {
     optional: '(opcional)'
