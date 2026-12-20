@@ -239,6 +239,7 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   private readonly effectiveVerticalScrollBarWidth$ = toObservable(
     computed(() => (this.scrollYSignal() ? this.verticalScrollBarWidthSignal() : 0))
   );
+  /** The effective `nzScrollbar`, from the input or the global config. */
   private readonly scrollbarMode = signal<NzTableScrollbar>('always');
   /** Whether the scrollable body currently shows a vertical scrollbar (only tracked when `nzScrollbar` is `'auto'`). */
   private readonly hasVerticalScrollbar = signal(false);
@@ -273,7 +274,10 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
 
   constructor() {
     this.scrollbarMode.set(this.nzScrollbar);
-    onConfigChangeEventForComponent(NZ_CONFIG_MODULE_NAME, () => this.cdr.markForCheck());
+    onConfigChangeEventForComponent(NZ_CONFIG_MODULE_NAME, () => {
+      this.cdr.markForCheck();
+      this.refreshScrollbarMode();
+    });
   }
 
   ngOnInit(): void {
@@ -391,11 +395,7 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
       this.setScrollOnChanges();
     }
     if (nzScrollbar) {
-      this.scrollbarMode.set(this.nzScrollbar);
-    }
-    if (nzScrollbar && !nzScrollbar.firstChange) {
-      // the scrollbar gutter may change without the inner scroll component reporting it
-      this.nzTableStyleService.invalidateColWidth();
+      this.refreshScrollbarMode();
     }
     if (nzWidthConfig) {
       this.nzTableStyleService.setTableWidthConfig(this.nzWidthConfig);
@@ -434,6 +434,15 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   onVerticalScrollbarChange(hasVerticalScrollbar: boolean): void {
     this.hasVerticalScrollbar.set(hasVerticalScrollbar);
     // The auto measured column widths were computed for the previous body width (with / without scrollbar)
+    this.nzTableStyleService.invalidateColWidth();
+  }
+
+  private refreshScrollbarMode(): void {
+    if (this.nzScrollbar === this.scrollbarMode()) {
+      return;
+    }
+    this.scrollbarMode.set(this.nzScrollbar);
+    // The gutter may change without the inner scroll component reporting a scrollbar state change.
     this.nzTableStyleService.invalidateColWidth();
   }
 
