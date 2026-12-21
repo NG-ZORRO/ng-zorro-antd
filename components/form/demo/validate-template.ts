@@ -1,12 +1,24 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { NzFormModule } from 'ng-zorro-antd/form';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzTimePickerModule } from 'ng-zorro-antd/time-picker';
 
 @Component({
   selector: 'nz-demo-form-validate-template',
-  imports: [FormsModule, NzFormModule, NzInputModule, NzInputModule],
+  imports: [
+    FormsModule,
+    NzDatePickerModule,
+    NzFormModule,
+    NzInputModule,
+    NzInputNumberModule,
+    NzSelectModule,
+    NzTimePickerModule
+  ],
   template: `
     <form nz-form>
       <nz-form-item>
@@ -61,6 +73,33 @@ import { NzInputModule } from 'ng-zorro-antd/input';
               Input is required
             }
           </ng-template>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label [nzSpan]="5" nzRequired nzFor="template-date">Date</nz-form-label>
+        <nz-form-control [nzSpan]="12" nzErrorTip="Date is required">
+          <nz-date-picker nzId="template-date" name="date" ngModel required />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label [nzSpan]="5" nzRequired nzFor="template-time">Time</nz-form-label>
+        <nz-form-control [nzSpan]="12" nzErrorTip="Time is required">
+          <nz-time-picker nzId="template-time" name="time" ngModel required />
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label [nzSpan]="5" nzRequired nzFor="template-city">City</nz-form-label>
+        <nz-form-control [nzSpan]="12" nzErrorTip="City is required">
+          <nz-select nzId="template-city" name="city" ngModel required nzAllowClear>
+            <nz-option nzValue="london" nzLabel="London" />
+            <nz-option nzValue="paris" nzLabel="Paris" />
+          </nz-select>
+        </nz-form-control>
+      </nz-form-item>
+      <nz-form-item>
+        <nz-form-label [nzSpan]="5" nzRequired nzFor="template-quantity">Quantity</nz-form-label>
+        <nz-form-control [nzSpan]="12" nzErrorTip="Quantity is required">
+          <nz-input-number nzId="template-quantity" name="quantity" ngModel required />
         </nz-form-control>
       </nz-form-item>
     </form>
