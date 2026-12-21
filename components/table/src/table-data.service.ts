@@ -41,6 +41,59 @@ type CalcOperators<T> = Array<{
   filterMultiple?: boolean;
   sortPriority: number | boolean;
 }>;
+type CalcOperator<T> = CalcOperators<T>[number];
+
+function isResetFilterValue(value: NzTableFilterValue): boolean {
+  return value === null || value === undefined || (Array.isArray(value) && value.length === 0);
+}
+
+// Only a multi-select uses an array as the selection list. A single option may itself be an array.
+function isSameFilterValue<T>(previous: CalcOperator<T>, current: CalcOperator<T>): boolean {
+  return (
+    previous.filterValue === current.filterValue ||
+    (!!previous.filterMultiple &&
+      !!current.filterMultiple &&
+      Array.isArray(previous.filterValue) &&
+      Array.isArray(current.filterValue) &&
+      arraysEqual(previous.filterValue, current.filterValue))
+  );
+}
+
+function isActiveSort<T>(item: CalcOperator<T>): boolean {
+  return !!item.sortFn && item.sortOrder !== null;
+}
+
+function isActiveFilter<T>(item: CalcOperator<T>): boolean {
+  return !!item.filterFn && !isResetFilterValue(item.filterValue);
+}
+
+/**
+ * Only what the emitted `NzTableQueryParams` tells a server-side query is compared: page, active sort
+ * orders and non-reset filter values. Showing or hiding a column without an active sort or filter is
+ * therefore not a change and does not emit `nzQueryParams`. Neither is a change of `nzSortPriority`,
+ * which the params do not carry.
+ */
+function isSameQuery<T>(
+  [previousPageIndex, previousPageSize, previousListOfCalc]: [number, number, CalcOperators<T>],
+  [pageIndex, pageSize, listOfCalc]: [number, number, CalcOperators<T>]
+): boolean {
+  const previousSort = previousListOfCalc.filter(isActiveSort);
+  const currentSort = listOfCalc.filter(isActiveSort);
+  const previousFilter = previousListOfCalc.filter(isActiveFilter);
+  const currentFilter = listOfCalc.filter(isActiveFilter);
+  return (
+    previousPageIndex === pageIndex &&
+    previousPageSize === pageSize &&
+    previousSort.length === currentSort.length &&
+    previousSort.every(
+      (item, index) => item.key === currentSort[index].key && item.sortOrder === currentSort[index].sortOrder
+    ) &&
+    previousFilter.length === currentFilter.length &&
+    previousFilter.every(
+      (item, index) => item.key === currentFilter[index].key && isSameFilterValue(item, currentFilter[index])
+    )
+  );
+}
 
 @Injectable()
 export class NzTableDataService<T> {
@@ -68,6 +121,7 @@ export class NzTableDataService<T> {
       this.queryBlocked = !this.isQueryCurrent(operators);
       return !this.queryBlocked;
     }),
+    distinctUntilChanged(isSameQuery),
     // Decide whether to defer a query once for all subscribers.
     share(),
     map(([pageIndex, pageSize, listOfCalc]) => ({
@@ -90,14 +144,9 @@ export class NzTableDataService<T> {
   private listOfDataAfterCalc$ = combineLatest([this.listOfData$, this.listOfCalcOperator$]).pipe(
     map(([listOfData, listOfCalcOperator]) => {
       let listOfDataAfterCalc = [...listOfData];
-      const listOfFilterOperator = listOfCalcOperator.filter(item => {
-        const { filterValue, filterFn } = item;
-        const isReset =
-          filterValue === null ||
-          filterValue === undefined ||
-          (Array.isArray(filterValue) && filterValue!.length === 0);
-        return !isReset && typeof filterFn === 'function';
-      });
+      const listOfFilterOperator = listOfCalcOperator.filter(
+        item => !isResetFilterValue(item.filterValue) && typeof item.filterFn === 'function'
+      );
       for (const item of listOfFilterOperator) {
         const { filterFn, filterValue } = item;
         listOfDataAfterCalc = listOfDataAfterCalc.filter(data => (filterFn as NzTableFilterFn<T>)(filterValue, data));
@@ -188,18 +237,7 @@ export class NzTableDataService<T> {
       if (current.sortFn && current.sortOrder !== next.sortOrder) {
         return false;
       }
-      if (!current.filterFn || current.filterValue === next.filterValue) {
-        return true;
-      }
-
-      // Only a multi-select uses an array as the selection list. A single option may itself be an array.
-      return (
-        !!current.filterMultiple &&
-        !!next.filterMultiple &&
-        Array.isArray(current.filterValue) &&
-        Array.isArray(next.filterValue) &&
-        arraysEqual(current.filterValue, next.filterValue)
-      );
+      return !current.filterFn || isSameFilterValue(current, next);
     });
   }
 
