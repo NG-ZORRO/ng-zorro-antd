@@ -5,8 +5,20 @@
 
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, Observable, combineLatest } from 'rxjs';
-import { debounceTime, distinctUntilChanged, filter, map, skip, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, Subject, Subscription, combineLatest, merge } from 'rxjs';
+import {
+  debounceTime,
+  delay,
+  distinctUntilChanged,
+  filter,
+  finalize,
+  map,
+  mergeMap,
+  share,
+  skip,
+  switchMap,
+  tap
+} from 'rxjs/operators';
 
 import { arraysEqual } from 'ng-zorro-antd/core/util';
 
@@ -19,40 +31,51 @@ import {
   NzTableSortOrder
 } from './table.types';
 
-/** The fields of a `listOfCalcOperator$` item that `nzQueryParams` depends on. */
-interface CalcOperator {
+type CalcOperators<T> = Array<{
   key?: string;
-  sortFn: unknown;
+  sortFn: NzTableSortFn<T> | null | boolean;
   sortOrder: NzTableSortOrder;
-  sortPriority: number | boolean;
-  filterFn: unknown;
+  filterFn: NzTableFilterFn<T> | null | boolean;
   filterValue: NzTableFilterValue;
-}
+  /** @internal */
+  filterMultiple?: boolean;
+  sortPriority: number | boolean;
+}>;
+type CalcOperator<T> = CalcOperators<T>[number];
 
 function isResetFilterValue(value: NzTableFilterValue): boolean {
   return value === null || value === undefined || (Array.isArray(value) && value.length === 0);
 }
 
-function isSameFilterValue(previous: NzTableFilterValue, current: NzTableFilterValue): boolean {
-  return previous === current || (Array.isArray(previous) && Array.isArray(current) && arraysEqual(previous, current));
+// Only a multi-select uses an array as the selection list. A single option may itself be an array.
+function isSameFilterValue<T>(previous: CalcOperator<T>, current: CalcOperator<T>): boolean {
+  return (
+    previous.filterValue === current.filterValue ||
+    (!!previous.filterMultiple &&
+      !!current.filterMultiple &&
+      Array.isArray(previous.filterValue) &&
+      Array.isArray(current.filterValue) &&
+      arraysEqual(previous.filterValue, current.filterValue))
+  );
 }
 
-function isActiveSort(item: CalcOperator): boolean {
+function isActiveSort<T>(item: CalcOperator<T>): boolean {
   return !!item.sortFn && item.sortOrder !== null;
 }
 
-function isActiveFilter(item: CalcOperator): boolean {
+function isActiveFilter<T>(item: CalcOperator<T>): boolean {
   return !!item.filterFn && !isResetFilterValue(item.filterValue);
 }
 
 /**
- * Only what a server-side query depends on is compared: page, active sort orders with their priority,
- * and non-reset filter values. Showing or hiding a column without an active sort or filter is therefore
- * not a change and does not emit `nzQueryParams`.
+ * Only what the emitted `NzTableQueryParams` tells a server-side query is compared: page, active sort
+ * orders and non-reset filter values. Showing or hiding a column without an active sort or filter is
+ * therefore not a change and does not emit `nzQueryParams`. Neither is a change of `nzSortPriority`,
+ * which the params do not carry.
  */
-function isSameQuery(
-  [previousPageIndex, previousPageSize, previousListOfCalc]: [number, number, CalcOperator[]],
-  [pageIndex, pageSize, listOfCalc]: [number, number, CalcOperator[]]
+function isSameQuery<T>(
+  [previousPageIndex, previousPageSize, previousListOfCalc]: [number, number, CalcOperators<T>],
+  [pageIndex, pageSize, listOfCalc]: [number, number, CalcOperators<T>]
 ): boolean {
   const previousSort = previousListOfCalc.filter(isActiveSort);
   const currentSort = listOfCalc.filter(isActiveSort);
@@ -63,15 +86,11 @@ function isSameQuery(
     previousPageSize === pageSize &&
     previousSort.length === currentSort.length &&
     previousSort.every(
-      (item, index) =>
-        item.key === currentSort[index].key &&
-        item.sortOrder === currentSort[index].sortOrder &&
-        item.sortPriority === currentSort[index].sortPriority
+      (item, index) => item.key === currentSort[index].key && item.sortOrder === currentSort[index].sortOrder
     ) &&
     previousFilter.length === currentFilter.length &&
     previousFilter.every(
-      (item, index) =>
-        item.key === currentFilter[index].key && isSameFilterValue(item.filterValue, currentFilter[index].filterValue)
+      (item, index) => item.key === currentFilter[index].key && isSameFilterValue(item, currentFilter[index])
     )
   );
 }
@@ -83,27 +102,28 @@ export class NzTableDataService<T> {
   private frontPagination$ = new BehaviorSubject<boolean>(true);
   private pageSize$ = new BehaviorSubject<number>(10);
   private listOfData$ = new BehaviorSubject<readonly T[]>([]);
+  private readonly pendingCalcOperators: Array<CalcOperators<T>> = [];
+  private calcOperatorSubscription?: Subscription;
+  private queryBlocked = false;
+  private readonly recheckQuery$ = new Subject<void>();
   listOfCustomColumn$ = new BehaviorSubject<NzCustomColumn[]>([]);
   pageIndexDistinct$ = this.pageIndex$.pipe(distinctUntilChanged());
   pageSizeDistinct$ = this.pageSize$.pipe(distinctUntilChanged());
-  listOfCalcOperator$ = new BehaviorSubject<
-    Array<{
-      key?: string;
-      sortFn: NzTableSortFn<T> | null | boolean;
-      sortOrder: NzTableSortOrder;
-      filterFn: NzTableFilterFn<T> | null | boolean;
-      filterValue: NzTableFilterValue;
-      sortPriority: number | boolean;
-    }>
-  >([]);
+  listOfCalcOperator$ = new BehaviorSubject<CalcOperators<T>>([]);
   queryParams$: Observable<NzTableQueryParams> = combineLatest([
     this.pageIndexDistinct$,
     this.pageSizeDistinct$,
-    this.listOfCalcOperator$
+    merge(this.listOfCalcOperator$, this.recheckQuery$.pipe(map(() => this.listOfCalcOperator$.value)))
   ]).pipe(
     debounceTime(0),
     skip(1),
+    filter(([, , operators]) => {
+      this.queryBlocked = !this.isQueryCurrent(operators);
+      return !this.queryBlocked;
+    }),
     distinctUntilChanged(isSameQuery),
+    // Decide whether to defer a query once for all subscribers.
+    share(),
     map(([pageIndex, pageSize, listOfCalc]) => ({
       pageIndex,
       pageSize,
@@ -174,6 +194,52 @@ export class NzTableDataService<T> {
     map(list => list.length),
     distinctUntilChanged()
   );
+
+  /** @internal */
+  bindCalcOperators(operators$: Observable<CalcOperators<T>>, headerDestroyRef: DestroyRef): void {
+    this.calcOperatorSubscription?.unsubscribe();
+    this.calcOperatorSubscription = operators$
+      .pipe(
+        tap(operators => this.pendingCalcOperators.push(operators)),
+        delay(0),
+        // Cancel pending timers, but let mergeMap finish the batch if a row update destroys the header.
+        takeUntilDestroyed(headerDestroyRef),
+        // Timers can fire out of order. Apply all updates through the one that is ready.
+        // A late timer for an update already applied yields an empty array.
+        mergeMap(ready => this.pendingCalcOperators.splice(0, this.pendingCalcOperators.indexOf(ready) + 1)),
+        finalize(() => {
+          this.pendingCalcOperators.length = 0;
+          // A removed header cannot finish the update that was holding back a page query.
+          if (this.queryBlocked) {
+            this.queryBlocked = false;
+            this.recheckQuery$.next();
+          }
+        })
+      )
+      .subscribe(operators => this.listOfCalcOperator$.next(operators));
+  }
+
+  private isQueryCurrent(operators: CalcOperators<T>): boolean {
+    const pending = this.pendingCalcOperators.at(-1);
+    if (!pending) {
+      return true;
+    }
+
+    if (operators.length !== pending.length) {
+      return false;
+    }
+
+    return operators.every((current, index) => {
+      const next = pending[index];
+      if (current.key !== next.key || !!current.sortFn !== !!next.sortFn || !!current.filterFn !== !!next.filterFn) {
+        return false;
+      }
+      if (current.sortFn && current.sortOrder !== next.sortOrder) {
+        return false;
+      }
+      return !current.filterFn || isSameFilterValue(current, next);
+    });
+  }
 
   updatePageSize(size: number): void {
     this.pageSize$.next(size);

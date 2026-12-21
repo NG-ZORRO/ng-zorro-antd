@@ -14,14 +14,16 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { asyncScheduler, take } from 'rxjs';
 
 import { vi } from 'vitest';
 
-import { testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
+import { sleep, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { NzI18nService } from 'ng-zorro-antd/i18n';
 import en_US from 'ng-zorro-antd/i18n/languages/en_US';
 import {
   NzTableComponent,
+  NzTableDataService,
   NzTableFilterList,
   NzTableModule,
   NzTableQueryParams,
@@ -259,6 +261,307 @@ describe('nz-table', () => {
     });
   });
 
+  describe('nzQueryParams', () => {
+    let fixture: ComponentFixture<NzTestTableFilterQueryComponent>;
+    let testComponent: NzTestTableFilterQueryComponent;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      fixture = TestBed.createComponent(NzTestTableFilterQueryComponent);
+      testComponent = fixture.componentInstance;
+    });
+
+    async function renderAndClearEvents(): Promise<void> {
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      testComponent.queries.length = 0;
+      testComponent.pages.length = 0;
+    }
+
+    function delayNextUpdate(): void {
+      // Simulate the browser delaying the first timer beyond the second one.
+      const schedule = asyncScheduler.schedule.bind(asyncScheduler);
+      vi.spyOn(asyncScheduler, 'schedule').mockImplementationOnce((work, _, state) => schedule(work, 10, state));
+    }
+
+    async function changeFilterBeforeQuery(from: string, to: string | null): Promise<void> {
+      testComponent.setFilter(from);
+      fixture.detectChanges();
+      // Change the selection in the next task, before the table emits its query.
+      setTimeout(() => {
+        testComponent.setFilter(to);
+        fixture.detectChanges();
+      }, 0);
+      await vi.runAllTimersAsync();
+    }
+
+    it('should skip the initial page change without a header and emit subsequent page changes', async () => {
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(testComponent.queries).toEqual([]);
+
+      testComponent.pageIndex.set(3);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 3 }]);
+    });
+
+    it('should emit the preselected filter in the initial query', async () => {
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['A'] }] }]);
+    });
+
+    it.each([
+      { multiple: true, expected: ['A'] },
+      { multiple: false, expected: 'A' }
+    ])('should emit the initial query on rebind (nzFilterMultiple=$multiple)', async ({ multiple, expected }) => {
+      testComponent.multiple.set(multiple);
+      const rebind = (): void => {
+        testComponent.setFilter('A');
+        fixture.detectChanges();
+      };
+
+      rebind();
+      setTimeout(rebind, 0);
+      setTimeout(rebind, 0);
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersToNextTimerAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: expected }] }]);
+    });
+
+    it.each([
+      { initial: null, next: 'B', expected: ['B'] },
+      { initial: 'B', next: null, expected: [] }
+    ])('should not emit A after the filter changes to $next', async ({ initial, next, expected }) => {
+      testComponent.setFilter(initial);
+      await renderAndClearEvents();
+      await changeFilterBeforeQuery('A', next);
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: expected }] }]);
+    });
+
+    it('should preserve the identity of array values in single selection mode', async () => {
+      testComponent.multiple.set(false);
+      await renderAndClearEvents();
+
+      const first = [1];
+      const second = [1];
+      testComponent.filters.set([{ text: 'A', value: first, byDefault: true }]);
+      fixture.detectChanges();
+      setTimeout(() => {
+        testComponent.filters.set([{ text: 'B', value: second, byDefault: true }]);
+        fixture.detectChanges();
+      }, 0);
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toHaveLength(1);
+      expect(testComponent.queries[0].filter[0].value).toBe(second);
+    });
+
+    it('should emit when a single selection moves to another option with an equal array value', async () => {
+      testComponent.multiple.set(false);
+      testComponent.filters.set([{ text: 'A', value: [1], byDefault: true }]);
+      await renderAndClearEvents();
+
+      const second = [1];
+      testComponent.filters.set([{ text: 'B', value: second, byDefault: true }]);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toHaveLength(1);
+      expect(testComponent.queries[0].filter[0].value).toBe(second);
+    });
+
+    it('should emit the new page with the new filter when both change together', async () => {
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(2);
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: ['A'] }] }]);
+    });
+
+    it.each([
+      { change: 'added', initial: [] },
+      { change: 'replaced', initial: ['age'] }
+    ])('should emit the new page with the current sort keys when a column is $change', async ({ initial }) => {
+      testComponent.extraSortKeys.set(initial);
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(2);
+      testComponent.extraSortKeys.set(['city']);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([
+        {
+          pageIndex: 2,
+          sort: [
+            { key: 'name', value: null },
+            { key: 'city', value: 'ascend' }
+          ]
+        }
+      ]);
+    });
+
+    it('should still apply each client-side filter while the query is pending', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      await changeFilterBeforeQuery('A', 'B');
+
+      expect(testComponent.pages).toEqual([['A'], ['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should apply filters in order even when their timers fire out of order', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      delayNextUpdate();
+      await changeFilterBeforeQuery('A', 'B');
+
+      expect(testComponent.pages).toEqual([['A'], ['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should keep a reset that ran before an earlier filter timer when the header is removed', async () => {
+      testComponent.client.set(true);
+      testComponent.setFilter('B');
+      await renderAndClearEvents();
+
+      delayNextUpdate();
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.setFilter(null);
+      fixture.detectChanges();
+      // Let the reset and its query run, then remove the header before the delayed timer fires.
+      await vi.advanceTimersByTimeAsync(1);
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: [] }] }]);
+      expect(testComponent.pages).toEqual([['A'], ['A', 'B']]);
+    });
+
+    it('should finish applying a reset when the header is removed during the first row update', async () => {
+      testComponent.client.set(true);
+      testComponent.setFilter('B');
+      await renderAndClearEvents();
+
+      const table = fixture.debugElement.query(By.directive(NzTableComponent)).injector.get(NzTableComponent);
+      table.nzCurrentPageDataChange.pipe(take(1)).subscribe(() => {
+        testComponent.showHeader.set(false);
+        fixture.detectChanges();
+      });
+      delayNextUpdate();
+      await changeFilterBeforeQuery('A', null);
+
+      expect(testComponent.pages).toEqual([['A'], ['A', 'B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: [] }] }]);
+    });
+
+    it('should only emit descend when the sort order changes again before the query', async () => {
+      await renderAndClearEvents();
+      const header: HTMLElement = fixture.debugElement.query(By.css('.ant-table-column-has-sorters')).nativeElement;
+
+      header.click();
+      setTimeout(() => header.click(), 0);
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ sort: [{ key: 'name', value: 'descend' }] }]);
+    });
+
+    it('should ignore a pending filter when the header is destroyed', async () => {
+      await renderAndClearEvents();
+
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.showHeader.set(false);
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: [] }] }]);
+    });
+
+    it('should discard queued filters when the header is replaced', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      testComponent.setFilter('B');
+      testComponent.showHeader.set(true);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.pages).toEqual([['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should emit a page change once per subscriber when a pending filter is cancelled', async () => {
+      await renderAndClearEvents();
+      const injector = fixture.debugElement.query(By.directive(NzTableComponent)).injector;
+      const queries: NzTableQueryParams[] = [];
+      const subscription = injector.get(NzTableDataService).queryParams$.subscribe(query => queries.push(query));
+      await vi.runAllTimersAsync();
+
+      // The first listener changes the filter while the page query is being delivered.
+      injector
+        .get(NzTableComponent)
+        .nzQueryParams.pipe(take(1))
+        .subscribe(() => {
+          testComponent.setFilter('A');
+          fixture.detectChanges();
+        });
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      subscription.unsubscribe();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: [] }] }]);
+      expect(queries).toEqual(testComponent.queries);
+    });
+
+    it.each([
+      { pageIndex: 2, pageSize: 10 },
+      { pageIndex: 1, pageSize: 20 }
+    ])('should recover page $pageIndex of size $pageSize if the pending header update is cancelled', async page => {
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(page.pageIndex);
+      testComponent.pageSize.set(page.pageSize);
+      fixture.detectChanges();
+      // Destroy the header after the page query is blocked but before the filter is applied.
+      setTimeout(() => {
+        testComponent.showHeader.set(false);
+        fixture.detectChanges();
+      }, 0);
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ ...page, filter: [{ key: 'name', value: [] }] }]);
+      expect(testComponent.pages).toEqual([]);
+    });
+  });
+
   describe('scroll nz-table', () => {
     let fixture: ComponentFixture<NzTestTableScrollComponent>;
     let testComponent: NzTestTableScrollComponent;
@@ -279,6 +582,54 @@ describe('nz-table', () => {
       const tableBody = table.nativeElement.querySelector('.ant-table-body');
       expect(tableBody.scrollWidth).toBe(tableBody.clientWidth);
     });
+
+    it('should stop syncing the header scroll position after destroy', async () => {
+      await sleep(0);
+      const tableHeader: HTMLElement = table.nativeElement.querySelector('.ant-table-header');
+      const tableBody: HTMLElement = table.nativeElement.querySelector('.ant-table-body');
+      const setHeaderScrollLeft = vi.spyOn(tableHeader, 'scrollLeft', 'set');
+
+      tableBody.dispatchEvent(new Event('scroll'));
+      expect(setHeaderScrollLeft).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      tableBody.dispatchEvent(new Event('scroll'));
+      expect(setHeaderScrollLeft).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stop syncing the fixed footer scroll position after destroy', async () => {
+      testComponent.fixedFooter.set(true);
+      fixture.detectChanges();
+      await sleep(0);
+      const tableHeader: HTMLElement = table.nativeElement.querySelector('.ant-table-header');
+      const tableBody: HTMLElement = table.nativeElement.querySelector('.ant-table-body');
+      const tableFoot: HTMLElement = table.nativeElement.querySelector('div.ant-table-summary');
+      const setHeaderScrollLeft = vi.spyOn(tableHeader, 'scrollLeft', 'set');
+      const setFootScrollLeft = vi.spyOn(tableFoot, 'scrollLeft', 'set');
+
+      tableBody.dispatchEvent(new Event('scroll'));
+      expect(setHeaderScrollLeft).toHaveBeenCalledTimes(1);
+      expect(setFootScrollLeft).toHaveBeenCalledTimes(1);
+
+      fixture.destroy();
+      tableBody.dispatchEvent(new Event('scroll'));
+      expect(setHeaderScrollLeft).toHaveBeenCalledTimes(1);
+      expect(setFootScrollLeft).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('should wrap only fixed ellipsis cells and preserve dynamic content', async () => {
+    const fixture = TestBed.createComponent(NzTestTableFixedEllipsisComponent);
+    const element: HTMLElement = fixture.nativeElement;
+
+    for (const text of ['Initial', '', 'Updated']) {
+      fixture.componentInstance.text.set(text);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const contents = element.querySelectorAll('.ant-table-cell-content');
+      expect(Array.from(contents, content => content.textContent)).toEqual([text, text, text, text]);
+    }
   });
 
   describe('double binding nz-table', () => {
@@ -302,7 +653,7 @@ describe('nz-table', () => {
     let testComponent: NzTestTableQueryParamsComponent;
     let table: DebugElement;
 
-    // nzQueryParams goes through `delay(0)` in thead and then `debounceTime(0)` in the data service,
+    // nzQueryParams goes through `delay(0)` and then `debounceTime(0)` in the data service,
     // and zoneless `whenStable()` does not wait for timers, so wait explicitly.
     const waitForQueryParams = (): Promise<void> => updateNonSignalsInput(fixture, 50);
 
@@ -366,7 +717,25 @@ describe('nz-table', () => {
       );
     });
 
-    it('should emit when the priority of an active sort changes', async () => {
+    it('should emit when a column with an active filter is removed', async () => {
+      testComponent.filters.set([{ text: 'male', value: 'male', byDefault: true }]);
+      testComponent.columns.set([{ key: 'gender', type: 'filter' }]);
+      fixture.detectChanges();
+      await waitForQueryParams();
+      expect(testComponent.queryParams).toHaveBeenCalledTimes(2);
+      expect(testComponent.queryParams).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filter: [{ key: 'gender', value: ['male'] }] })
+      );
+
+      testComponent.columns.set([]);
+      fixture.detectChanges();
+      await waitForQueryParams();
+      expect(testComponent.queryParams).toHaveBeenCalledTimes(3);
+      expect(testComponent.queryParams).toHaveBeenLastCalledWith(expect.objectContaining({ filter: [] }));
+    });
+
+    // The emitted params list sorts in column order and do not carry the priority
+    it('should not emit when only the priority of an active sort changes', async () => {
       testComponent.columns.set([
         { key: 'age', type: 'sort', sortOrder: 'ascend', sortPriority: 1 },
         { key: 'address', type: 'sort', sortOrder: 'descend', sortPriority: 2 }
@@ -381,7 +750,7 @@ describe('nz-table', () => {
       ]);
       fixture.detectChanges();
       await waitForQueryParams();
-      expect(testComponent.queryParams).toHaveBeenCalledTimes(3);
+      expect(testComponent.queryParams).toHaveBeenCalledTimes(2);
     });
 
     it('should not emit when nzFilters is replaced with the same default selection', async () => {
@@ -407,6 +776,87 @@ describe('nz-table', () => {
 
   testDirectionality(() => NzTestTableBasicComponent, By.directive(NzTableComponent), 'ant-table-wrapper');
 });
+
+@Component({
+  imports: [NzTableModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <nz-table
+      [nzData]="data"
+      [nzTotal]="client() ? data.length : 100"
+      [nzFrontPagination]="client()"
+      [nzPageIndex]="pageIndex()"
+      [nzPageSize]="pageSize()"
+      (nzQueryParams)="queries.push($event)"
+      (nzCurrentPageDataChange)="pages.push($event)"
+    >
+      @if (showHeader()) {
+        <thead>
+          <tr>
+            <th
+              nzColumnKey="name"
+              [nzSortFn]="true"
+              [nzFilters]="filters()"
+              [nzFilterMultiple]="multiple()"
+              [nzFilterFn]="client() ? filter : true"
+            >
+              Name
+            </th>
+            @for (key of extraSortKeys(); track key) {
+              <th [nzColumnKey]="key" [nzSortFn]="true" nzSortOrder="ascend">{{ key }}</th>
+            }
+          </tr>
+        </thead>
+      }
+    </nz-table>
+  `
+})
+class NzTestTableFilterQueryComponent {
+  readonly data = ['A', 'B'];
+  readonly client = signal(false);
+  readonly pageIndex = signal(1);
+  readonly pageSize = signal(10);
+  readonly showHeader = signal(true);
+  readonly extraSortKeys = signal<string[]>([]);
+  readonly multiple = signal(true);
+  readonly filters = signal<NzTableFilterList>([]);
+  readonly filter = (values: string[], row: string): boolean => values.includes(row);
+  readonly queries: NzTableQueryParams[] = [];
+  readonly pages: Array<readonly string[]> = [];
+
+  setFilter(selected: string | null): void {
+    this.filters.set(this.data.map(value => ({ text: value, value, byDefault: value === selected })));
+  }
+}
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <nz-table [nzData]="[{}]" [nzScroll]="{ x: '800px' }">
+      <thead>
+        <tr>
+          <th nzLeft nzEllipsis>{{ text() }}</th>
+          <th nzEllipsis>Middle</th>
+          <th nzRight nzEllipsis>{{ text() }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td nzLeft nzEllipsis>
+            @if (text()) {
+              <span>{{ text() }}</span>
+            }
+          </td>
+          <td nzEllipsis>Middle</td>
+          <td nzRight nzEllipsis>{{ text() }}</td>
+        </tr>
+      </tbody>
+    </nz-table>
+  `
+})
+class NzTestTableFixedEllipsisComponent {
+  readonly text = signal('Initial');
+}
 
 interface BasicTestDataItem {
   name?: string;
@@ -554,6 +1004,11 @@ interface ScrollTestDataItem {
             </tr>
           }
         </tbody>
+        <tfoot nzSummary [nzFixed]="fixedFooter()">
+          <tr>
+            <td colspan="11">Summary</td>
+          </tr>
+        </tfoot>
       </nz-table>
     </div>
   `,
@@ -566,6 +1021,7 @@ export class NzTestTableScrollComponent implements OnInit {
   @ViewChild(NzTableComponent, { static: false }) nzTableComponent!: NzTableComponent<ScrollTestDataItem>;
   readonly dataSet = signal<ScrollTestDataItem[]>([]);
   readonly width = signal(300);
+  readonly fixedFooter = signal(false);
 
   ngOnInit(): void {
     const dataSet: ScrollTestDataItem[] = [];

@@ -23,7 +23,7 @@ import {
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 import { NzIconModule } from 'ng-zorro-antd/icon';
 import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
-import { NzSubmenuTrigger } from 'ng-zorro-antd/menu/menu.types';
+import { NzMenuThemeType, NzSubmenuTrigger } from 'ng-zorro-antd/menu/menu.types';
 
 import { NzMenuItemComponent } from './menu-item.component';
 import { NzMenuDirective } from './menu.directive';
@@ -111,6 +111,14 @@ describe('menu', () => {
           true
         );
         expect(menu.nativeElement.className).toBe('ant-menu ant-menu-root ant-menu-light ant-menu-inline');
+      });
+
+      it('should render menu title content class outside of dropdown', () => {
+        fixture.detectChanges();
+        const element: HTMLElement = menu.nativeElement;
+        expect(element.querySelector('.ant-menu-item > .ant-menu-title-content')).not.toBeNull();
+        expect(element.querySelector('.ant-menu-submenu-title > .ant-menu-title-content')).not.toBeNull();
+        expect(element.querySelector('.ant-dropdown-menu-title-content')).toBeNull();
       });
 
       it('should padding left work', () => {
@@ -279,6 +287,34 @@ describe('menu', () => {
   });
 
   describe('submenu', () => {
+    describe('submenu theme', () => {
+      let fixture: ComponentFixture<NzTestSubMenuThemeComponent>;
+      let component: NzTestSubMenuThemeComponent;
+
+      beforeEach(() => {
+        fixture = TestBed.createComponent(NzTestSubMenuThemeComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+      });
+
+      it('should inherit and react to the menu theme when no theme is provided', () => {
+        expect(overlayContainerElement.querySelector('.ant-menu-submenu-popup')?.classList).toContain('ant-menu-light');
+
+        component.menuTheme.set('dark');
+        fixture.detectChanges();
+
+        expect(overlayContainerElement.querySelector('.ant-menu-submenu-popup')?.classList).toContain('ant-menu-dark');
+      });
+
+      it('should use the submenu theme when provided', () => {
+        component.menuTheme.set('dark');
+        component.subMenuTheme.set('light');
+        fixture.detectChanges();
+
+        expect(overlayContainerElement.querySelector('.ant-menu-submenu-popup')?.classList).toContain('ant-menu-light');
+      });
+    });
+
     describe('horizontal submenu', () => {
       let fixture: ComponentFixture<NzTestMenuHorizontalComponent>;
       let testComponent: NzTestMenuHorizontalComponent;
@@ -586,6 +622,62 @@ describe('menu', () => {
         );
       });
     });
+
+    describe('selected keys', () => {
+      let fixture: ComponentFixture<NzTestMenuSelectedKeysComponent>;
+      let items: HTMLElement[];
+
+      beforeEach(() => {
+        fixture = TestBed.createComponent(NzTestMenuSelectedKeysComponent);
+        fixture.detectChanges();
+        items = fixture.debugElement.queryAll(By.directive(NzMenuItemComponent)).map(item => item.nativeElement);
+      });
+
+      it('should select items matching nzSelectedKeys', () => {
+        expect(items.map(item => item.classList.contains('ant-menu-item-selected'))).toEqual([true, false, false]);
+        expect(fixture.nativeElement.querySelector('.ant-menu-submenu').classList).not.toContain(
+          'ant-menu-submenu-selected'
+        );
+      });
+
+      it('should update selected items when nzSelectedKeys changes', () => {
+        fixture.componentInstance.selectedKeys.set(['2', '3']);
+        fixture.detectChanges();
+        expect(items.map(item => item.classList.contains('ant-menu-item-selected'))).toEqual([false, true, true]);
+        expect(fixture.nativeElement.querySelector('.ant-menu-submenu').classList).toContain(
+          'ant-menu-submenu-selected'
+        );
+      });
+
+      it('should sync submenu selection with a dynamically added item', () => {
+        const submenu = fixture.nativeElement.querySelector('.ant-menu-submenu');
+        fixture.componentInstance.showDynamicItem.set(true);
+        fixture.detectChanges();
+
+        fixture.componentInstance.selectedKeys.set(['4']);
+        fixture.detectChanges();
+        expect(submenu.classList).toContain('ant-menu-submenu-selected');
+
+        fixture.componentInstance.selectedKeys.set([]);
+        fixture.detectChanges();
+        expect(submenu.classList).not.toContain('ant-menu-submenu-selected');
+      });
+    });
+
+    describe('empty selected key', () => {
+      it('should only select the item keyed with an empty string', () => {
+        const fixture = TestBed.createComponent(NzTestMenuEmptySelectedKeyComponent);
+        fixture.detectChanges();
+        const items: HTMLElement[] = fixture.debugElement
+          .queryAll(By.directive(NzMenuItemComponent))
+          .map(item => item.nativeElement);
+        expect(items.map(item => item.classList.contains('ant-menu-item-selected'))).toEqual([true, false]);
+
+        fixture.componentInstance.selectedKeys.set([]);
+        fixture.detectChanges();
+        expect(items.map(item => item.classList.contains('ant-menu-item-selected'))).toEqual([false, false]);
+      });
+    });
   });
 
   describe('RTL', () => {
@@ -835,6 +927,41 @@ export class NzTestBasicMenuInlineComponent {}
 export class NzTestSubMenuSelectedComponent {}
 
 @Component({
+  imports: [NzMenuModule],
+  template: `
+    <ul nz-menu nzMode="inline" [nzSelectedKeys]="selectedKeys()">
+      <li nz-menu-item nzKey="1">Option 1</li>
+      <li nz-menu-item nzKey="2">Option 2</li>
+      <li nz-submenu nzTitle="Submenu">
+        <ul>
+          <li nz-menu-item nzKey="3">Option 3</li>
+          @if (showDynamicItem()) {
+            <li nz-menu-item nzKey="4">Option 4</li>
+          }
+        </ul>
+      </li>
+    </ul>
+  `
+})
+export class NzTestMenuSelectedKeysComponent {
+  readonly selectedKeys = signal(['1']);
+  readonly showDynamicItem = signal(false);
+}
+
+@Component({
+  imports: [NzMenuModule],
+  template: `
+    <ul nz-menu [nzSelectedKeys]="selectedKeys()">
+      <li nz-menu-item nzKey="">Empty key</li>
+      <li nz-menu-item>Unkeyed</li>
+    </ul>
+  `
+})
+export class NzTestMenuEmptySelectedKeyComponent {
+  readonly selectedKeys = signal(['']);
+}
+
+@Component({
   imports: [NzButtonModule, NzIconModule, NzMenuModule],
   template: `
     <div class="wrapper">
@@ -1044,6 +1171,34 @@ export class NzTestMenuSwitchModeComponent {
 })
 export class NzTestMenuThemeComponent {
   readonly theme = signal(true);
+}
+
+@Component({
+  imports: [NzMenuModule],
+  template: `
+    <ul nz-menu style="width: 240px;" nzMode="horizontal" [nzTheme]="menuTheme()">
+      <li nz-submenu nzOpen nzTitle="Navigation One" nzIcon="mail" [nzTheme]="subMenuTheme()">
+        <ul>
+          <li nz-menu-group nzTitle="Item 1">
+            <ul>
+              <li nz-menu-item nzSelected>Option 1</li>
+              <li nz-menu-item>Option 2</li>
+            </ul>
+          </li>
+          <li nz-menu-group nzTitle="Item 2">
+            <ul>
+              <li nz-menu-item>Option 3</li>
+              <li nz-menu-item>Option 4</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  `
+})
+class NzTestSubMenuThemeComponent {
+  public readonly menuTheme = signal<NzMenuThemeType>('light');
+  public readonly subMenuTheme = signal<NzMenuThemeType | undefined>(undefined);
 }
 
 async function stabilize<T>(fixture: ComponentFixture<T>, ms?: number): Promise<void> {
