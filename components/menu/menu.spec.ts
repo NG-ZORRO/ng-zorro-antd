@@ -113,6 +113,14 @@ describe('menu', () => {
         expect(menu.nativeElement.className).toBe('ant-menu ant-menu-root ant-menu-light ant-menu-inline');
       });
 
+      it('should render menu title content class outside of dropdown', () => {
+        fixture.detectChanges();
+        const element: HTMLElement = menu.nativeElement;
+        expect(element.querySelector('.ant-menu-item > .ant-menu-title-content')).not.toBeNull();
+        expect(element.querySelector('.ant-menu-submenu-title > .ant-menu-title-content')).not.toBeNull();
+        expect(element.querySelector('.ant-dropdown-menu-title-content')).toBeNull();
+      });
+
       it('should padding left work', () => {
         fixture.detectChanges();
         const firstLevelItems = items;
