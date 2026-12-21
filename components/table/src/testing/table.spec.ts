@@ -475,6 +475,38 @@ describe('nz-table', () => {
       expect(lastValue(globalStyleService.hostWidth$)).toBe(hostWidth);
     });
 
+    it('should not restore stale column widths when the mode and nzWidthConfig change together', async () => {
+      const widthFixture = TestBed.createComponent(NzTestTableScrollbarWidthConfigComponent);
+      const settleWidthFixture = async (): Promise<void> => {
+        for (let i = 0; i < 4; i++) {
+          widthFixture.detectChanges();
+          await sleep(50);
+        }
+        widthFixture.detectChanges();
+      };
+      const getBody = (): HTMLElement => widthFixture.nativeElement.querySelector('.ant-table-body');
+      const getColWidths = (): string[] =>
+        Array.from(getBody().querySelectorAll<HTMLElement>('col')).map(col => col.style.width);
+      const tableDebug = widthFixture.debugElement.query(By.directive(NzTableComponent));
+      const widthTable = tableDebug.componentInstance as NzTableComponent<unknown>;
+
+      await settleWidthFixture();
+      // the two automatic columns have been measured
+      expect(getColWidths().every(width => width.endsWith('px'))).toBe(true);
+      // overlay scrollbars in this runner: fake a 15px gutter so the 'always' mode reserves it
+      widthTable.verticalScrollBarWidth = 15;
+
+      // both inputs in the same change detection, as in a single click handler
+      widthFixture.componentInstance.scrollbar.set('always');
+      widthFixture.componentInstance.widthConfig.set(['300px', null]);
+      widthFixture.detectChanges();
+      // the flexible column is laid out by the browser again instead of keeping the width measured without the gutter
+      expect(getColWidths()).toEqual(['300px', '']);
+
+      await settleWidthFixture();
+      expect(getBody().scrollWidth).toBe(getBody().clientWidth);
+    });
+
     it('should keep an explicit mode authoritative over global config', async () => {
       const configService = TestBed.inject(NzConfigService);
       testComponent.scrollbar.set('always');
@@ -874,6 +906,50 @@ export class NzTestTableScrollbarComponent {
 })
 export class NzTestTableGlobalScrollbarComponent {
   readonly data = createScrollbarData(3);
+}
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <div class="width-config-scrollbar-table">
+      <nz-table
+        [nzData]="data"
+        [nzScroll]="{ y: '225px' }"
+        [nzScrollbar]="scrollbar()"
+        [nzWidthConfig]="widthConfig()"
+        [nzShowPagination]="false"
+        [nzFrontPagination]="false"
+      >
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>NAME</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of data; track item.id) {
+            <tr>
+              <td>{{ item.id }}</td>
+              <td>{{ item.name }}</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    @import './testing.less';
+
+    .width-config-scrollbar-table {
+      width: 600px;
+    }
+  `
+})
+export class NzTestTableScrollbarWidthConfigComponent {
+  readonly data = createScrollbarData(3);
+  readonly scrollbar = signal<NzTableScrollbar>('auto');
+  readonly widthConfig = signal<Array<string | null>>([]);
 }
 
 @Component({
