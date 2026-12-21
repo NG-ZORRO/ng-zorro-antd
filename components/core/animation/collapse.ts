@@ -156,20 +156,29 @@ export class NzAnimationTreeCollapseDirective {
     element.style.opacity = '0';
     element.classList.add(COLLAPSE_MOTION_CLASS);
 
-    const onTransitionEnd = (e: TransitionEvent): void => {
-      // Only handle height transition to avoid premature cleanup
-      if (e.propertyName !== 'height') {
-        return;
-      }
+    const onEnd = (): void => {
       element.removeEventListener('transitionend', onTransitionEnd);
       element.style.height = 'auto';
       element.classList.remove(COLLAPSE_MOTION_CLASS);
       event.animationComplete();
     };
 
+    const onTransitionEnd = (e: TransitionEvent): void => {
+      // Only handle height transition to avoid premature cleanup
+      if (e.propertyName === 'height') {
+        onEnd();
+      }
+    };
+
     requestAnimationFrame(() => {
-      element.style.height = coerceCssPixelValue(element.scrollHeight);
       element.style.opacity = '1';
+      // A node that is not rendered (e.g. hidden by nzHideUnMatched) has no height to transition to,
+      // so transitionend would never fire and the node would keep height: 0.
+      if (!element.scrollHeight) {
+        onEnd();
+        return;
+      }
+      element.style.height = coerceCssPixelValue(element.scrollHeight);
     });
 
     element.addEventListener('transitionend', onTransitionEnd);
@@ -182,16 +191,27 @@ export class NzAnimationTreeCollapseDirective {
     }
 
     const element = event.target as HTMLElement;
+    // A node that is not rendered (e.g. hidden by nzHideUnMatched) has no height transition to wait for
+    if (!element.scrollHeight) {
+      event.animationComplete();
+      return;
+    }
+
     element.style.height = coerceCssPixelValue(element.scrollHeight);
     element.style.opacity = '1';
     element.classList.add(COLLAPSE_MOTION_CLASS);
+    // Commit the start height before the next frame sets it to 0, otherwise both changes land in the
+    // same style recalc, no transition runs and transitionend never fires.
+    void element.offsetHeight;
 
+    // transitioncancel fires instead of transitionend when the node is hidden mid-transition
     const onTransitionEnd = (e: TransitionEvent): void => {
       // Only handle height transition to avoid premature cleanup
       if (e.propertyName !== 'height') {
         return;
       }
       element.removeEventListener('transitionend', onTransitionEnd);
+      element.removeEventListener('transitioncancel', onTransitionEnd);
       event.animationComplete();
     };
 
@@ -202,5 +222,6 @@ export class NzAnimationTreeCollapseDirective {
     });
 
     element.addEventListener('transitionend', onTransitionEnd);
+    element.addEventListener('transitioncancel', onTransitionEnd);
   }
 }
