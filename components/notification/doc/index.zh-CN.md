@@ -63,6 +63,7 @@ description: 全局展示通知提醒信息。
 | `nzAnimate`      | 开关动画效果                                                                  | `boolean`                                                                       | `true`       |
 | `nzTop`          | 消息从顶部弹出时，距离顶部的位置。                                            | `string`                                                                        | `'24px'`     |
 | `nzBottom`       | 消息从底部弹出时，距离底部的位置。                                            | `string`                                                                        | `'24px'`     |
+| `nzZIndex`       | 通知浮层的 z-index，在容器创建时生效                                          | `number`                                                                        | `1010`       |
 | `nzPlacement`    | 弹出位置，可选 `topLeft` `topRight` `bottomLeft` `bottomRight` `top` `bottom` | `'topLeft' \| 'topRight' \| 'bottomLeft' \| 'bottomRight' \| 'top' \| 'bottom'` | `'topRight'` |
 | `nzDirection`    | 通知的文字方向                                                                | `'ltr' \| 'rtl'`                                                                | -            |
 

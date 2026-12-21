@@ -3,8 +3,9 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { Injectable, TemplateRef } from '@angular/core';
+import { inject, Injectable, TemplateRef } from '@angular/core';
 
+import { NzConfigService } from 'ng-zorro-antd/core/config';
 import type { NzSafeAny } from 'ng-zorro-antd/core/types';
 import { NzMNService } from 'ng-zorro-antd/message';
 
@@ -19,6 +20,11 @@ let notificationId = 0;
 })
 export class NzNotificationService extends NzMNService<NzNotificationContainerComponent> {
   protected componentPrefix = 'notification-';
+  private readonly nzConfigService = inject(NzConfigService);
+
+  protected override getZIndex(): number {
+    return this.nzConfigService.getConfigForComponent('notification')?.nzZIndex ?? super.getZIndex();
+  }
 
   success(
     title: string | TemplateRef<void>,
