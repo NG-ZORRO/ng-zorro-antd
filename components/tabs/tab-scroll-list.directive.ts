@@ -44,9 +44,9 @@ export class NzTabScrollListDirective {
 
   constructor() {
     const wheel$ = fromEventOutsideAngular<WheelEvent>(this.el, 'wheel');
-    const touchstart$ = fromEventOutsideAngular<TouchEvent>(this.el, 'touchstart');
+    const touchstart$ = fromEventOutsideAngular<TouchEvent>(this.el, 'touchstart', { passive: true });
     const touchmove$ = fromEventOutsideAngular<TouchEvent>(this.el, 'touchmove');
-    const touchend$ = fromEventOutsideAngular<TouchEvent>(this.el, 'touchend');
+    const touchend$ = fromEventOutsideAngular<TouchEvent>(this.el, 'touchend', { passive: true });
 
     this.subscribeWrap('wheel', wheel$, this.onWheel);
     this.subscribeWrap('touchstart', touchstart$, this.onTouchStart);

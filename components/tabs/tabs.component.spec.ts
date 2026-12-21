@@ -697,6 +697,26 @@ describe('tabs', () => {
       expect(getTranslate(tabsList.style.transform).x).toBe(-200);
     });
 
+    it('should register touchstart and touchend listeners as passive', () => {
+      const addEventListenerSpy = vi.spyOn(EventTarget.prototype, 'addEventListener');
+      const otherFixture = TestBed.createComponent(ScrollableTabsTestComponent);
+      otherFixture.detectChanges();
+
+      const scrollList = otherFixture.nativeElement.querySelector('[nztabscrolllist]') as HTMLElement;
+      const optionsOf = (type: string): unknown =>
+        addEventListenerSpy.mock.calls.find(
+          ([t], i) => t === type && addEventListenerSpy.mock.contexts[i] === scrollList
+        )?.[2];
+
+      expect(optionsOf('touchstart')).toEqual(expect.objectContaining({ passive: true }));
+      expect(optionsOf('touchend')).toEqual(expect.objectContaining({ passive: true }));
+      // touchmove and wheel call preventDefault and must stay active
+      expect(optionsOf('touchmove')).toBeUndefined();
+      expect(optionsOf('wheel')).toBeUndefined();
+
+      addEventListenerSpy.mockRestore();
+    });
+
     it('should set transformY when scroll(mock)', async () => {
       fixture.componentInstance.position.set('left');
       await stabilize(fixture, 32);
