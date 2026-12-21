@@ -76,6 +76,7 @@ export class NzTableStyleService {
   }
 
   setTableWidthConfig(widthConfig: ReadonlyArray<string | null>): void {
+    this.invalidateColWidthOnManualChange(widthConfig, this.listOfThWidthConfigPx$.value);
     this.tableWidthConfigPx$.next(widthConfig);
   }
 
@@ -86,6 +87,7 @@ export class NzTableStyleService {
     });
     const listOfThPx = listOfTh.map(item => item.nzWidth);
     this.columnCount$.next(columnCount);
+    this.invalidateColWidthOnManualChange(this.tableWidthConfigPx$.value, listOfThPx);
     this.listOfThWidthConfigPx$.next(listOfThPx);
   }
 
@@ -113,6 +115,23 @@ export class NzTableStyleService {
    */
   invalidateColWidth(): void {
     this.listOfColAutoWidthPx$.next(null);
+  }
+
+  /**
+   * The widths measured with the previous manual widths no longer fit the new ones (e.g. `[null, null]` → `['300px', null]`),
+   * so they are dropped before the new manual widths are published. Setting the same widths again keeps them.
+   */
+  private invalidateColWidthOnManualChange(
+    widthConfig: ReadonlyArray<string | null>,
+    listOfThWidth: ReadonlyArray<string | null>
+  ): void {
+    const current = this.tableWidthConfigPx$.value.length
+      ? this.tableWidthConfigPx$.value
+      : this.listOfThWidthConfigPx$.value;
+    const next = widthConfig.length ? widthConfig : listOfThWidth;
+    if (next.length !== current.length || next.some((width, index) => width !== current[index])) {
+      this.invalidateColWidth();
+    }
   }
 
   setShowEmpty(showEmpty: boolean): void {
