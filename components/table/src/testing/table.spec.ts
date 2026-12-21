@@ -804,6 +804,33 @@ describe('nz-table', () => {
       expect(getBody().scrollWidth).toBe(getBody().clientWidth);
     });
 
+    it('should measure the columns again when nzWidthConfig changes without a mode change', async () => {
+      const widthFixture = TestBed.createComponent(NzTestTableScrollbarWidthConfigComponent);
+      widthFixture.componentInstance.scrollbar.set('always');
+      widthFixture.componentInstance.widthConfig.set([null, null]);
+      const settleWidthFixture = async (): Promise<void> => {
+        for (let i = 0; i < 4; i++) {
+          widthFixture.detectChanges();
+          await sleep(50);
+        }
+        widthFixture.detectChanges();
+      };
+      const getBody = (): HTMLElement => widthFixture.nativeElement.querySelector('.ant-table-body');
+      const getColWidths = (): string[] =>
+        Array.from(getBody().querySelectorAll<HTMLElement>('col')).map(col => col.style.width);
+
+      await settleWidthFixture();
+      expect(getColWidths().every(width => width.endsWith('px'))).toBe(true);
+
+      // the flexible column must not keep the width measured while both columns were automatic
+      widthFixture.componentInstance.widthConfig.set(['400px', null]);
+      widthFixture.detectChanges();
+      expect(getColWidths()).toEqual(['400px', '']);
+
+      await settleWidthFixture();
+      expect(getBody().scrollWidth).toBe(getBody().clientWidth);
+    });
+
     it('should keep an explicit mode authoritative over global config', async () => {
       const configService = TestBed.inject(NzConfigService);
       testComponent.scrollbar.set('always');
