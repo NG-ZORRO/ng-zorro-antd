@@ -35,7 +35,10 @@ import { NzSubmenuService } from './submenu.service';
   exportAs: 'nzMenuItem',
   encapsulation: ViewEncapsulation.None,
   template: `
-    <span class="ant-menu-title-content">
+    <span
+      [class.ant-dropdown-menu-title-content]="isMenuInsideDropdown"
+      [class.ant-menu-title-content]="!isMenuInsideDropdown"
+    >
       <ng-content />
     </span>
   `,

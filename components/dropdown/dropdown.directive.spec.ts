@@ -199,6 +199,21 @@ describe('dropdown', () => {
     expect(overlayContainerElement.querySelector('.ant-dropdown')).toBeNull();
   });
 
+  it('should render dropdown title content class for menu items and submenu titles', async () => {
+    const fixture = TestBed.createComponent(NzTestDropdownTitleContentComponent);
+    fixture.detectChanges();
+    const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
+    dispatchFakeEvent(dropdownElement, 'click');
+    await stabilize(fixture, 1000);
+
+    const dropdown = overlayContainerElement.querySelector('.ant-dropdown')!;
+    expect(dropdown.querySelector('.ant-dropdown-menu-item > .ant-dropdown-menu-title-content > a')).not.toBeNull();
+    expect(
+      dropdown.querySelector('.ant-dropdown-menu-submenu-title > .ant-dropdown-menu-title-content')
+    ).not.toBeNull();
+    expect(dropdown.querySelector('.ant-menu-title-content')).toBeNull();
+  });
+
   it('should nzOverlayClassName and nzOverlayStyle work', async () => {
     const fixture = TestBed.createComponent(NzTestDropdownComponent);
     fixture.detectChanges();
@@ -334,3 +349,21 @@ export class NzTestDropdownArrowComponent {
   `
 })
 export class NzTestDropdownSubmenuComponent {}
+
+@Component({
+  imports: [NzDropdownModule, NzMenuModule],
+  template: `
+    <a nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click">Trigger</a>
+    <nz-dropdown-menu #menu="nzDropdownMenu">
+      <ul nz-menu>
+        <li nz-menu-item><a href="#">Link item</a></li>
+        <li nz-submenu nzTitle="Submenu">
+          <ul>
+            <li nz-menu-item>Sub menu item</li>
+          </ul>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
+  `
+})
+export class NzTestDropdownTitleContentComponent {}
