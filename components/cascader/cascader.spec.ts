@@ -2216,6 +2216,75 @@ describe('cascader', () => {
     });
   });
 
+  describe('load data lazily with overlapping requests', () => {
+    let fixture: ComponentFixture<NzDemoCascaderLoadDataOverlapComponent>;
+    let testComponent: NzDemoCascaderLoadDataOverlapComponent;
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(NzDemoCascaderLoadDataOverlapComponent);
+      testComponent = fixture.componentInstance;
+      fixture.detectChanges();
+      testComponent.cascader.setMenuOpen(true);
+      fixture.detectChanges();
+    });
+
+    it('should not show children of an option that is no longer activated', async () => {
+      getItemAtColumnAndRow(1, 1)!.click(); // slow option
+      fixture.detectChanges();
+      getItemAtColumnAndRow(1, 2)!.click(); // fast option
+      fixture.detectChanges();
+
+      await sleep(LAZY_LOAD_DELAY * 4); // wait for both requests to finish
+      fixture.detectChanges();
+
+      expect(getAllColumns().length).toBe(2);
+      expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('Fast child');
+      expect(getItemAtColumnAndRow(1, 2)!.classList).toContain('ant-cascader-menu-item-active');
+
+      // The children of the slow option are kept on the option, so activating it later shows them.
+      getItemAtColumnAndRow(1, 1)!.click();
+      fixture.detectChanges();
+      expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('Slow child');
+    });
+  });
+
+  describe('load data lazily with an initial value', () => {
+    let fixture: ComponentFixture<NzDemoCascaderLoadDataInitialValueComponent>;
+    let testComponent: NzDemoCascaderLoadDataInitialValueComponent;
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(NzDemoCascaderLoadDataInitialValueComponent);
+      testComponent = fixture.componentInstance;
+    });
+
+    it('should not throw when a leaf is selected while the initial path is loading', async () => {
+      const errors: unknown[] = [];
+      const onError = (e: ErrorEvent): void => {
+        errors.push(e.error ?? e.message);
+        e.preventDefault();
+      };
+      window.addEventListener('error', onError);
+
+      try {
+        fixture.detectChanges();
+        await sleep(LAZY_LOAD_DELAY / 3); // the initial value starts loading the children of A
+        testComponent.cascader.setMenuOpen(true);
+        fixture.detectChanges();
+
+        getItemAtColumnAndRow(1, 2)!.click(); // leaf B, while A is still loading
+        fixture.detectChanges();
+
+        await sleep(LAZY_LOAD_DELAY * 4); // wait for the children of A
+        fixture.detectChanges();
+
+        expect(errors).toEqual([]);
+        expect(testComponent.value).toEqual(['b']);
+      } finally {
+        window.removeEventListener('error', onError);
+      }
+    });
+  });
+
   describe('Status', () => {
     let fixture: ComponentFixture<NzDemoCascaderStatusComponent>;
     let cascader: DebugElement;
@@ -2874,6 +2943,53 @@ export class NzDemoCascaderLoadDataComponent {
   addCallTimes(): void {}
   onOpenChange = vi.fn<(open: boolean) => void>();
   onValueChanges = vi.fn();
+}
+
+@Component({
+  imports: [FormsModule, NzCascaderModule],
+  template: `<nz-cascader [nzOptions]="nzOptions" [nzLoadData]="nzLoadData" />`
+})
+export class NzDemoCascaderLoadDataOverlapComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+
+  nzOptions: NzCascaderOption[] = [
+    { value: 'slow', label: 'Slow' },
+    { value: 'fast', label: 'Fast' }
+  ];
+
+  nzLoadData = (node: NzCascaderOption): PromiseLike<void> =>
+    new Promise(resolve => {
+      const isSlow = node.value === 'slow';
+      setTimeout(
+        () => {
+          node.children = [{ value: 'child', label: isSlow ? 'Slow child' : 'Fast child', isLeaf: true }];
+          resolve();
+        },
+        isSlow ? LAZY_LOAD_DELAY * 2 : LAZY_LOAD_DELAY / 3
+      );
+    });
+}
+
+@Component({
+  imports: [FormsModule, NzCascaderModule],
+  template: `<nz-cascader [nzOptions]="nzOptions" [nzLoadData]="nzLoadData" [(ngModel)]="value" />`
+})
+export class NzDemoCascaderLoadDataInitialValueComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+
+  value: string[] | null = ['a', 'a1'];
+  nzOptions: NzCascaderOption[] = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B', isLeaf: true }
+  ];
+
+  nzLoadData = (node: NzCascaderOption): PromiseLike<void> =>
+    new Promise(resolve => {
+      setTimeout(() => {
+        node.children = [{ value: 'a1', label: 'A1', isLeaf: true }];
+        resolve();
+      }, LAZY_LOAD_DELAY * 2);
+    });
 }
 
 @Component({

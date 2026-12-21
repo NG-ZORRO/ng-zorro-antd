@@ -912,7 +912,7 @@ export class NzCascaderComponent
           }
 
           const node =
-            this.cascaderService.columns[columnIndex].find(
+            this.cascaderService.columns[columnIndex]?.find(
               n => this.cascaderService.getOptionValue(n.origin) === currentValue
             ) || null;
 
