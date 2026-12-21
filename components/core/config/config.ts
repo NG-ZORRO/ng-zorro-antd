@@ -299,6 +299,10 @@ export interface TableConfig {
   nzSimple?: boolean;
   nzHideOnSinglePage?: boolean;
   /**
+   * @see {@link NzTableScrollbar}
+   */
+  nzScrollbar?: 'always' | 'auto';
+  /**
    * @see {@link NzTableSortOrder}
    */
   nzSortDirections?: Array<string | 'ascend' | 'descend' | null>;
