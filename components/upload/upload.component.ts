@@ -300,11 +300,11 @@ export class NzUploadComponent implements OnInit, AfterViewInit, OnChanges {
   }
 
   onRemove = (file: NzUploadFile): void => {
-    this.uploadComp.abort(file);
-    file.status = 'removed';
     const fnRes =
       typeof this.nzRemove === 'function' ? this.nzRemove(file) : this.nzRemove == null ? true : this.nzRemove;
     (fnRes instanceof Observable ? fnRes : of(fnRes)).pipe(filter((res: boolean) => res)).subscribe(() => {
+      this.uploadComp.abort(file);
+      file.status = 'removed';
       this.nzFileList = this.removeFileItem(file, this.nzFileList);
       this.nzChange.emit({
         file,
