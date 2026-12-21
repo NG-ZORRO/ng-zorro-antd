@@ -4,8 +4,8 @@
  */
 
 import { Injectable, TemplateRef } from '@angular/core';
-import { BehaviorSubject, combineLatest, merge, ReplaySubject, Subject } from 'rxjs';
-import { map, withLatestFrom } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, merge, ReplaySubject } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
@@ -29,14 +29,15 @@ export class NzTableStyleService {
     map(([widthConfig, listOfWidth]) => (widthConfig.length ? widthConfig : listOfWidth))
   );
   private listOfAutoWidthPx$ = new ReplaySubject<readonly string[]>(1);
-  private colWidthInvalidated$ = new Subject<void>();
+  /** the measured widths used by the colgroup, `null` from `invalidateColWidth` until the columns are measured again **/
+  private listOfColAutoWidthPx$ = new ReplaySubject<readonly string[] | null>(1);
   listOfListOfThWidthPx$ = merge(
     /** init with manual width **/
     this.manualWidthConfigPx$,
-    combineLatest([this.listOfAutoWidthPx$, this.manualWidthConfigPx$]).pipe(
+    combineLatest([this.listOfColAutoWidthPx$, this.manualWidthConfigPx$]).pipe(
       map(([autoWidth, manualWidth]) => {
         /** use autoWidth until column length match **/
-        if (autoWidth.length === manualWidth.length) {
+        if (autoWidth && autoWidth.length === manualWidth.length) {
           return autoWidth.map((width, index) => {
             if (width === '0px') {
               return manualWidth[index] || null;
@@ -48,11 +49,6 @@ export class NzTableStyleService {
           return manualWidth;
         }
       })
-    ),
-    /** fall back to the manual widths until the columns are measured again, see `invalidateColWidth` **/
-    this.colWidthInvalidated$.pipe(
-      withLatestFrom(this.manualWidthConfigPx$),
-      map(([, manualWidth]) => manualWidth)
     )
   );
   listOfMeasureColumn$ = new ReplaySubject<readonly string[]>(1);
@@ -105,15 +101,18 @@ export class NzTableStyleService {
   }
 
   setListOfAutoWidth(listOfAutoWidth: number[]): void {
-    this.listOfAutoWidthPx$.next(listOfAutoWidth.map(width => `${width}px`));
+    const listOfAutoWidthPx = listOfAutoWidth.map(width => `${width}px`);
+    this.listOfAutoWidthPx$.next(listOfAutoWidthPx);
+    this.listOfColAutoWidthPx$.next(listOfAutoWidthPx);
   }
 
   /**
    * Lets the colgroup fall back to the manual widths, so the browser lays the columns out again for the new body width
    * and the measure row emits fresh widths. The last measured widths (used by sticky columns) are kept.
+   * Later manual width changes (e.g. `nzWidthConfig` in the same change detection) don't bring the stale widths back.
    */
   invalidateColWidth(): void {
-    this.colWidthInvalidated$.next();
+    this.listOfColAutoWidthPx$.next(null);
   }
 
   setShowEmpty(showEmpty: boolean): void {
