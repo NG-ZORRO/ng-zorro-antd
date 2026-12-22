@@ -53,6 +53,20 @@ describe('nz-countdown', () => {
       expect(spyOnStop).toHaveBeenCalledTimes(1);
     });
 
+    it('should reset to zero when nzValue changes to the past while counting', () => {
+      const hostEl = countdownEl.nativeElement as HTMLElement;
+      testComponent.value.set(now.getTime() + 1000 * 60);
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(hostEl.querySelector<HTMLElement>('.ant-statistic-content-value')!.innerText).toBe('00:00:59');
+
+      testComponent.value.set(now.getTime() - 1000);
+      fixture.detectChanges();
+      expect(hostEl.querySelector<HTMLElement>('.ant-statistic-content-value')!.innerText).toBe('00:00:00');
+      expect(testComponent.finished).toBe(0);
+    });
+
     it('should support template', () => {
       testComponent.resetWithTemplate();
       fixture.detectChanges();
