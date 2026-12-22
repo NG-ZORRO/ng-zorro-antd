@@ -84,6 +84,7 @@ export class NzCountdownComponent extends NzStatisticComponent implements OnInit
       this.startTimer();
     } else {
       this.stopTimer();
+      this.diff = 0;
     }
   }
 
