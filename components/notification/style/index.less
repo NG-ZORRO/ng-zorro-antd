@@ -8,6 +8,8 @@
 @notification-padding: @notification-padding-vertical @notification-padding-horizontal;
 @notification-margin-bottom: 16px;
 @notification-margin-edge: 24px;
+@notification-progress-height: 2px;
+@notification-progress-bg: linear-gradient(90deg, @primary-color-hover, @primary-color);
 
 .@{notification-prefix-cls} {
   .reset-component();
@@ -142,6 +144,39 @@
     &-btn {
       float: inline-end;
       margin-top: 16px;
+    }
+
+    &-progress {
+      position: absolute;
+      right: @border-radius-base;
+      bottom: 0;
+      left: @border-radius-base;
+      display: block;
+      inline-size: ~'calc(100% - @{border-radius-base} * 2)';
+      block-size: @notification-progress-height;
+      border: 0;
+      appearance: none;
+
+      &,
+      &::-webkit-progress-bar {
+        border-radius: @border-radius-base;
+        & when (@theme = dark) {
+          background-color: fade(@white, 8%);
+        }
+        & when not (@theme = dark) {
+          background-color: rgba(0, 0, 0, 0.04);
+        }
+      }
+
+      &::-moz-progress-bar {
+        background: @notification-progress-bg;
+        border-radius: @border-radius-base;
+      }
+
+      &::-webkit-progress-value {
+        background: @notification-progress-bg;
+        border-radius: @border-radius-base;
+      }
     }
   }
 }

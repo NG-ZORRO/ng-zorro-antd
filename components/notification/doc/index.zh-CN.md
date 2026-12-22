@@ -40,6 +40,7 @@ description: 全局展示通知提醒信息。
 | `nzKey`          | 通知提示的唯一标识符                | `string`                                                        |
 | `nzDuration`     | 持续时间(毫秒)，当设置为 0 时不消失 | `number`                                                        |
 | `nzPauseOnHover` | 鼠标移上时禁止自动移除              | `boolean`                                                       |
+| `nzShowProgress` | 显示自动关闭通知框的进度条          | `boolean`                                                       |
 | `nzAnimate`      | 开关动画效果                        | `boolean`                                                       |
 | `nzStyle`        | 自定义内联样式                      | `object`                                                        |
 | `nzClass`        | 自定义 CSS class                    | `object`                                                        |
@@ -60,6 +61,7 @@ description: 全局展示通知提醒信息。
 | `nzDuration`     | 持续时间(毫秒)，当设置为0时不消失                                             | `number`                                                                        | `4500`       |
 | `nzMaxStack`     | 同一时间可展示的最大提示数量                                                  | `number`                                                                        | `8`          |
 | `nzPauseOnHover` | 鼠标移上时禁止自动移除                                                        | `boolean`                                                                       | `true`       |
+| `nzShowProgress` | 显示自动关闭通知框的进度条                                                    | `boolean`                                                                       | `false`      |
 | `nzAnimate`      | 开关动画效果                                                                  | `boolean`                                                                       | `true`       |
 | `nzTop`          | 消息从顶部弹出时，距离顶部的位置。                                            | `string`                                                                        | `'24px'`     |
 | `nzBottom`       | 消息从底部弹出时，距离底部的位置。                                            | `string`                                                                        | `'24px'`     |
