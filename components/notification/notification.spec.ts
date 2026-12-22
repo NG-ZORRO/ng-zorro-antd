@@ -4,6 +4,7 @@
  */
 
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { Platform } from '@angular/cdk/platform';
 import { Component, TemplateRef, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -320,5 +321,228 @@ describe('notification', () => {
     notificationService.create('', '', 'ICON', { nzCloseIcon: 'home' });
     overlayContainerElement = overlayContainer.getContainerElement();
     expect(overlayContainerElement.querySelector('.anticon-home')).toBeTruthy();
+  });
+
+  describe('nzShowProgress', () => {
+    function getProgressElement(): HTMLProgressElement | null {
+      return overlayContainerElement.querySelector('.ant-notification-notice-progress');
+    }
+
+    it('should not render progress bar by default or when disabled', () => {
+      notificationService.create('', '', 'DEFAULT', { nzDuration: 2000 });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      expect(getProgressElement()).toBeNull();
+
+      notificationService.remove();
+      notificationService.create('', '', 'DISABLED', { nzDuration: 2000, nzShowProgress: false });
+      expect(getProgressElement()).toBeNull();
+    });
+
+    it('should render progress bar when nzShowProgress is true and nzDuration > 0', () => {
+      notificationService.create('', '', 'PROGRESS', { nzDuration: 2000, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+
+      const progressEl = getProgressElement();
+      expect(progressEl).not.toBeNull();
+      expect(progressEl?.max).toBe(100);
+      expect(progressEl?.value).toBe(100);
+      expect(progressEl?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('should not render progress bar when nzDuration is 0', () => {
+      notificationService.create('', '', 'PERSISTENT', { nzDuration: 0, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      expect(getProgressElement()).toBeNull();
+    });
+
+    it('should decrease progress value over time and close when finished', async () => {
+      notificationService.create('', '', 'PROGRESS', { nzDuration: 2000, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+
+      await stabilize(1000);
+      const midValue = getProgressElement()?.value ?? -1;
+      expect(midValue).toBeGreaterThan(40);
+      expect(midValue).toBeLessThan(60);
+
+      vi.advanceTimersByTime(1000);
+      await animationEnd();
+      expect(overlayContainerElement.textContent).not.toContain('PROGRESS');
+    });
+
+    it('should pause and resume progress bar on hover when nzPauseOnHover is true', async () => {
+      notificationService.create('', '', 'HOVER', { nzDuration: 2000, nzShowProgress: true, nzPauseOnHover: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      const messageElement = getMessageElement();
+
+      await stabilize(500);
+      const pausedValue = getProgressElement()?.value ?? -1;
+      expect(pausedValue).toBeGreaterThan(65);
+      expect(pausedValue).toBeLessThan(85);
+
+      dispatchMouseEvent(messageElement, 'mouseenter');
+      await stabilize(3000);
+      expect(overlayContainerElement.textContent).toContain('HOVER');
+      expect(getProgressElement()?.value).toBeCloseTo(pausedValue, 0);
+
+      dispatchMouseEvent(messageElement, 'mouseleave');
+      await stabilize(500);
+      const resumedValue = getProgressElement()?.value ?? -1;
+      expect(resumedValue).toBeLessThan(pausedValue);
+      expect(resumedValue).toBeGreaterThan(40);
+
+      vi.advanceTimersByTime(1000);
+      await animationEnd();
+      expect(overlayContainerElement.textContent).not.toContain('HOVER');
+    });
+
+    it('should ignore redundant mouseenter and mouseleave events', async () => {
+      notificationService.create('', '', 'REDUNDANT', { nzDuration: 2000, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      const messageElement = getMessageElement();
+
+      // mouseleave before mouseenter should be a no-op
+      dispatchMouseEvent(messageElement, 'mouseleave');
+      await stabilize(500);
+      const valueBeforePause = getProgressElement()?.value ?? -1;
+      expect(valueBeforePause).toBeGreaterThan(65);
+      expect(valueBeforePause).toBeLessThan(85);
+
+      // duplicate mouseenter should not corrupt remaining TTL or progress
+      dispatchMouseEvent(messageElement, 'mouseenter');
+      await stabilize(1000);
+      const pausedValue = getProgressElement()?.value ?? -1;
+      dispatchMouseEvent(messageElement, 'mouseenter');
+      await stabilize(1000);
+      expect(getProgressElement()?.value).toBeCloseTo(pausedValue, 0);
+      expect(overlayContainerElement.textContent).toContain('REDUNDANT');
+
+      dispatchMouseEvent(messageElement, 'mouseleave');
+      vi.advanceTimersByTime(1500);
+      await animationEnd();
+      expect(overlayContainerElement.textContent).not.toContain('REDUNDANT');
+    });
+
+    it('should not pause progress bar on hover when nzPauseOnHover is false', async () => {
+      notificationService.create('', '', 'NO_PAUSE', { nzDuration: 2000, nzShowProgress: true, nzPauseOnHover: false });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      const messageElement = getMessageElement();
+
+      dispatchMouseEvent(messageElement, 'mouseenter');
+      await stabilize(1000);
+      const midValue = getProgressElement()?.value ?? -1;
+      expect(midValue).toBeGreaterThan(40);
+      expect(midValue).toBeLessThan(60);
+
+      vi.advanceTimersByTime(1000);
+      await animationEnd();
+      expect(overlayContainerElement.textContent).not.toContain('NO_PAUSE');
+    });
+
+    it('should support global nzShowProgress config and per-notification override', () => {
+      configService.set('notification', { nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+
+      notificationService.create('', '', 'GLOBAL_ON', { nzDuration: 2000 });
+      expect(getProgressElement()).not.toBeNull();
+
+      notificationService.remove();
+      notificationService.create('', '', 'OVERRIDE_OFF', { nzDuration: 2000, nzShowProgress: false });
+      expect(getProgressElement()).toBeNull();
+    });
+
+    it('should stop progress animation cleanly when closed manually', async () => {
+      const ref = notificationService.create('', '', 'MANUAL_CLOSE', { nzDuration: 2000, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+      expect(getProgressElement()).not.toBeNull();
+
+      const closeEl = overlayContainerElement.querySelector('.ant-notification-notice-close')!;
+      const messageElement = getMessageElement();
+      dispatchMouseEvent(closeEl, 'click');
+      // Hover events fired during leave animation must be ignored
+      dispatchMouseEvent(messageElement, 'mouseenter');
+      dispatchMouseEvent(messageElement, 'mouseleave');
+      await animationEnd();
+      expect(overlayContainerElement.textContent).not.toContain('MANUAL_CLOSE');
+
+      // Advancing timers after close should not throw
+      await stabilize(3000);
+
+      // Also verify service remove() cleans up cleanly
+      const ref2 = notificationService.create('', '', 'SERVICE_REMOVE', { nzDuration: 2000, nzShowProgress: true });
+      expect(getProgressElement()).not.toBeNull();
+      notificationService.remove(ref2.messageId);
+      await stabilize(3000);
+      expect(overlayContainerElement.textContent).not.toContain('SERVICE_REMOVE');
+      expect(ref.messageId).toBeTruthy();
+    });
+
+    it('should clamp progress to 0 and stop requesting frames when elapsed reaches duration', async () => {
+      const rafSpy = vi.spyOn(globalThis, 'requestAnimationFrame');
+      notificationService.create('', '', 'BOUNDARY', { nzDuration: 2000, nzShowProgress: true });
+      overlayContainerElement = overlayContainer.getContainerElement();
+
+      // Simulate a clock jump / tab wake-up before setTimeout fires
+      vi.setSystemTime(Date.now() + 2000);
+      const callsBefore = rafSpy.mock.calls.length;
+      await stabilize(16);
+
+      expect(getProgressElement()?.value).toBe(0);
+      // After clamping to 0, no further progress RAF callback should be scheduled
+      const stepCallsAfter = rafSpy.mock.calls.slice(callsBefore).filter(([cb]) => cb.name === 'step');
+      expect(stepCallsAfter).toHaveLength(0);
+      rafSpy.mockRestore();
+    });
+
+    it('should render progress bar for template notifications', () => {
+      notificationService.template(fixture.componentInstance.demoTemplateRef, {
+        nzData: 'TPL',
+        nzDuration: 2000,
+        nzShowProgress: true
+      });
+      overlayContainerElement = overlayContainer.getContainerElement();
+
+      const progressEl = getProgressElement();
+      expect(progressEl).not.toBeNull();
+      expect(progressEl?.value).toBe(100);
+      expect(overlayContainerElement.textContent).toContain('TPL');
+    });
+  });
+});
+
+describe('notification nzShowProgress on server platform', () => {
+  let notificationService: NzNotificationService;
+  let overlayContainer: OverlayContainer;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideNzConfig({ notification: { nzMaxStack: 2 } }),
+        provideNzIconsTesting(),
+        NzNotificationService,
+        { provide: Platform, useValue: { isBrowser: false } }
+      ]
+    });
+    notificationService = TestBed.inject(NzNotificationService);
+    overlayContainer = TestBed.inject(OverlayContainer);
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    notificationService.remove();
+  });
+
+  it('should not schedule requestAnimationFrame when not running in a browser', () => {
+    const rafSpy = vi.spyOn(globalThis, 'requestAnimationFrame');
+    notificationService.create('', '', 'SSR', { nzDuration: 2000, nzShowProgress: true });
+
+    const progressEl = overlayContainer
+      .getContainerElement()
+      .querySelector('.ant-notification-notice-progress') as HTMLProgressElement | null;
+    expect(progressEl).not.toBeNull();
+    expect(progressEl?.value).toBe(100);
+    const stepCalls = rafSpy.mock.calls.filter(([cb]) => cb.name === 'step');
+    expect(stepCalls).toHaveLength(0);
+    rafSpy.mockRestore();
   });
 });

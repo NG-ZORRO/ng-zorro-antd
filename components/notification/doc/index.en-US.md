@@ -41,6 +41,7 @@ The parameters that are set by the `options` support are as follows:
 | `nzKey`          | The unique identifier of the Notification                              | `string`                                                        |
 | `nzDuration`     | Duration (milliseconds), does not disappear when set to 0              | `number`                                                        |
 | `nzPauseOnHover` | Do not remove automatically when mouse is over while setting to `true` | `boolean`                                                       |
+| `nzShowProgress` | Show progress bar for auto-closing notification                        | `boolean`                                                       |
 | `nzAnimate`      | Whether to turn on animation                                           | `boolean`                                                       |
 | `nzStyle`        | Custom inline style                                                    | `object`                                                        |
 | `nzClass`        | Custom CSS class                                                       | `object`                                                        |
@@ -61,6 +62,7 @@ You can use `NzConfigService` to configure this component globally. Please check
 | `nzDuration`     | Duration (milliseconds), does not disappear when set to 0                               | `number`                                                                        | `4500`       |
 | `nzMaxStack`     | The maximum number of notifications that can be displayed at the same time              | `number`                                                                        | `8`          |
 | `nzPauseOnHover` | Do not remove automatically when mouse is over while setting to `true`                  | `boolean`                                                                       | `true`       |
+| `nzShowProgress` | Show progress bar for auto-closing notification                                         | `boolean`                                                                       | `false`      |
 | `nzAnimate`      | Whether to turn on animation                                                            | `boolean`                                                                       | `true`       |
 | `nzTop`          | The top of the notification when it pops up from the top.                               | `string`                                                                        | `'24px'`     |
 | `nzBottom`       | The bottom of the notification when it pops up from the bottom.                         | `string`                                                                        | `'24px'`     |
