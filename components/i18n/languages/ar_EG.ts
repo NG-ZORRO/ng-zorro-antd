@@ -16,7 +16,7 @@ export default {
     next_5: 'خمس صفحات تالية',
     prev_3: 'ثلاث صفحات سابقة',
     next_3: 'ثلاث صفحات تالية',
-    page_size: 'مقاس الصفحه'
+    page_size: 'حجم الصفحة'
   },
   DatePicker: {
     lang: {
@@ -31,7 +31,7 @@ export default {
       rangeWeekPlaceholder: ['أسبوع البداية', 'أسبوع النهاية'],
       locale: 'ar_EG',
       today: 'اليوم',
-      now: 'الأن',
+      now: 'الآن',
       backToToday: 'العودة إلى اليوم',
       ok: 'تأكيد',
       clear: 'مسح',
@@ -49,13 +49,13 @@ export default {
       dateTimeFormat: 'M/D/YYYY HH:mm:ss',
       monthBeforeYear: true,
       previousMonth: 'الشهر السابق (PageUp)',
-      nextMonth: 'الشهر التالى(PageDown)',
+      nextMonth: 'الشهر التالي (PageDown)',
       previousYear: 'العام السابق (Control + left)',
-      nextYear: 'العام التالى (Control + right)',
+      nextYear: 'العام التالي (Control + right)',
       previousDecade: 'العقد السابق',
-      nextDecade: 'العقد التالى',
+      nextDecade: 'العقد التالي',
       previousCentury: 'القرن السابق',
-      nextCentury: 'القرن التالى'
+      nextCentury: 'القرن التالي'
     },
     timePickerLocale: {
       placeholder: 'اختيار الوقت'
@@ -81,7 +81,7 @@ export default {
       rangeWeekPlaceholder: ['أسبوع البداية', 'أسبوع النهاية'],
       locale: 'ar_EG',
       today: 'اليوم',
-      now: 'الأن',
+      now: 'الآن',
       backToToday: 'العودة إلى اليوم',
       ok: 'تأكيد',
       clear: 'مسح',
@@ -99,13 +99,13 @@ export default {
       dateTimeFormat: 'M/D/YYYY HH:mm:ss',
       monthBeforeYear: true,
       previousMonth: 'الشهر السابق (PageUp)',
-      nextMonth: 'الشهر التالى(PageDown)',
+      nextMonth: 'الشهر التالي (PageDown)',
       previousYear: 'العام السابق (Control + left)',
-      nextYear: 'العام التالى (Control + right)',
+      nextYear: 'العام التالي (Control + right)',
       previousDecade: 'العقد السابق',
-      nextDecade: 'العقد التالى',
+      nextDecade: 'العقد التالي',
       previousCentury: 'القرن السابق',
-      nextCentury: 'القرن التالى'
+      nextCentury: 'القرن التالي'
     },
     timePickerLocale: {
       placeholder: 'اختيار الوقت'
@@ -123,14 +123,14 @@ export default {
     filterConfirm: 'تأكيد',
     filterReset: 'إعادة ضبط',
     selectAll: 'اختيار الكل',
-    selectInvert: 'إلغاء الاختيار',
+    selectInvert: 'عكس اختيار الصفحة الحالية',
     selectionAll: 'حدد جميع البيانات',
-    sortTitle: 'رتب',
+    sortTitle: 'فرز',
     expand: 'توسيع الصف',
     collapse: 'طي الصف',
-    triggerDesc: 'ترتيب تنازلي',
-    triggerAsc: 'ترتيب تصاعدي',
-    cancelSort: 'إلغاء الترتيب'
+    triggerDesc: 'انقر للفرز تنازليًا',
+    triggerAsc: 'انقر للفرز تصاعديًا',
+    cancelSort: 'انقر لإلغاء الفرز'
   },
   Modal: {
     okText: 'تأكيد',
@@ -149,7 +149,7 @@ export default {
   Upload: {
     uploading: 'جاري الرفع...',
     removeFile: 'احذف الملف',
-    uploadError: 'مشكلة فى الرفع',
+    uploadError: 'خطأ في الرفع',
     previewFile: 'استعرض الملف',
     downloadFile: 'تحميل الملف'
   },
@@ -165,8 +165,8 @@ export default {
   Text: {
     edit: 'تعديل',
     copy: 'نسخ',
-    copied: 'نقل',
-    expand: 'وسع'
+    copied: 'تم النسخ',
+    expand: 'توسيع'
   },
   PageHeader: {
     back: 'عودة'
