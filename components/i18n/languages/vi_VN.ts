@@ -59,11 +59,13 @@ export default {
       nextCentury: 'Thế kỷ sau'
     },
     timePickerLocale: {
-      placeholder: 'Chọn thời gian'
+      placeholder: 'Chọn thời gian',
+      rangePlaceholder: ['Thời gian bắt đầu', 'Thời gian kết thúc']
     }
   },
   TimePicker: {
-    placeholder: 'Chọn thời gian'
+    placeholder: 'Chọn thời gian',
+    rangePlaceholder: ['Thời gian bắt đầu', 'Thời gian kết thúc']
   },
   Calendar: {
     lang: {
@@ -105,15 +107,31 @@ export default {
       nextCentury: 'Thế kỷ sau'
     },
     timePickerLocale: {
-      placeholder: 'Chọn thời gian'
+      placeholder: 'Chọn thời gian',
+      rangePlaceholder: ['Thời gian bắt đầu', 'Thời gian kết thúc']
     }
+  },
+  global: {
+    placeholder: 'Vui lòng chọn'
   },
   Table: {
     filterTitle: 'Bộ ',
     filterConfirm: 'OK',
     filterReset: 'Tạo Lại',
+    filterEmptyText: 'Không có bộ lọc',
+    emptyText: 'Không có dữ liệu',
     selectAll: 'Chọn Tất Cả',
-    selectInvert: 'Chọn Ngược Lại'
+    selectInvert: 'Chọn Ngược Lại',
+    selectionAll: 'Chọn tất cả dữ liệu',
+    sortTitle: 'Sắp xếp',
+    expand: 'Mở rộng hàng',
+    collapse: 'Thu gọn hàng',
+    triggerDesc: 'Nhấn để sắp xếp giảm dần',
+    triggerAsc: 'Nhấn để sắp xếp tăng dần',
+    cancelSort: 'Nhấn để hủy sắp xếp',
+    filterCheckall: 'Chọn tất cả các mục',
+    filterSearchPlaceholder: 'Tìm trong bộ lọc',
+    selectNone: 'Bỏ chọn tất cả'
   },
   Modal: {
     okText: 'OK',
@@ -125,9 +143,16 @@ export default {
     cancelText: 'Huỷ'
   },
   Transfer: {
+    titles: ['', ''],
     searchPlaceholder: 'Tìm ở đây',
     itemUnit: 'mục',
-    itemsUnit: 'mục'
+    itemsUnit: 'mục',
+    remove: 'Gỡ bỏ',
+    selectCurrent: 'Chọn trang hiện tại',
+    removeCurrent: 'Gỡ bỏ trang hiện tại',
+    selectAll: 'Chọn tất cả dữ liệu',
+    removeAll: 'Gỡ bỏ tất cả dữ liệu',
+    selectInvert: 'Chọn ngược trang hiện tại'
   },
   Upload: {
     uploading: 'Đang tải lên...',
@@ -141,5 +166,44 @@ export default {
   },
   Form: {
     optional: '(tùy chọn)'
+  },
+  Icon: {
+    icon: 'biểu tượng'
+  },
+  Text: {
+    edit: 'Chỉnh sửa',
+    copy: 'Sao chép',
+    copied: 'Đã sao chép',
+    expand: 'Mở rộng'
+  },
+  PageHeader: {
+    back: 'Quay lại'
+  },
+  Image: {
+    preview: 'Xem trước'
+  },
+  CronExpression: {
+    cronError: 'Biểu thức cron không hợp lệ',
+    second: 'giây',
+    minute: 'phút',
+    hour: 'giờ',
+    day: 'ngày',
+    month: 'tháng',
+    week: 'tuần'
+  },
+  QRCode: {
+    expired: 'Mã QR đã hết hạn',
+    refresh: 'Làm mới',
+    scanned: 'Đã quét'
+  },
+  CheckList: {
+    checkList: 'Danh sách kiểm tra',
+    checkListFinish: 'Bạn đã hoàn thành danh sách thành công!',
+    checkListClose: 'Đóng',
+    checkListFooter: 'Không còn cần danh sách kiểm tra nữa',
+    checkListCheck: 'Bạn có muốn đóng danh sách không?',
+    ok: 'OK',
+    cancel: 'Hủy',
+    checkListCheckOther: 'Không cần hiển thị nữa'
   }
 };
