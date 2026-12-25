@@ -131,7 +131,7 @@ export default {
     cancelSort: 'Nhấn để hủy sắp xếp',
     filterCheckall: 'Chọn tất cả các mục',
     filterSearchPlaceholder: 'Tìm trong bộ lọc',
-    selectNone: 'Xóa tất cả dữ liệu'
+    selectNone: 'Bỏ chọn tất cả'
   },
   Modal: {
     okText: 'OK',
