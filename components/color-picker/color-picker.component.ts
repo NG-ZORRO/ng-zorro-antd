@@ -210,17 +210,20 @@ export class NzColorPickerComponent implements OnInit, OnChanges, ControlValueAc
   }
 
   getBlockColor(): void {
-    if (this.nzValue) {
-      this.blockColor = generateColor(this.nzValue).toRgbString();
-    } else if (this.nzDefaultValue) {
-      this.blockColor = generateColor(this.nzDefaultValue).toRgbString();
-    } else {
-      this.blockColor = defaultColor.toHexString();
-    }
+    const value = this.nzValue || this.nzDefaultValue;
+    this.blockColor = value ? this.toLosslessString(generateColor(value)) : defaultColor.toHexString();
+  }
+
+  /**
+   * `toRgbString()` rounds alpha to two decimals, so e.g. `#0000007F` and `#00000080` both become `0.5`.
+   * Keep the full alpha byte so preset matching and the panel see the real value.
+   */
+  private toLosslessString(color: NzColor): string {
+    return color.getAlpha() < 1 ? color.toHex8String() : color.toHexString();
   }
 
   colorChange(value: { color: NzColor }): void {
-    this.blockColor = value.color.getAlpha() < 1 ? value.color.toHex8String() : value.color.toHexString();
+    this.blockColor = this.toLosslessString(value.color);
     this.clearColor = false;
     this.nzOnChange.emit({ color: value.color, format: this.nzFormat ?? 'hex' });
     this.cdr.markForCheck();
