@@ -3,6 +3,7 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
+import { Directionality } from '@angular/cdk/bidi';
 import { LEFT_ARROW, RIGHT_ARROW } from '@angular/cdk/keycodes';
 import { Component, DebugElement, signal, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -14,6 +15,7 @@ import { vi } from 'vitest';
 import {
   dispatchFakeEvent,
   dispatchKeyboardEvent,
+  provideMockDirectionality,
   testDirectionality,
   updateNonSignalsInput
 } from 'ng-zorro-antd/core/testing';
@@ -264,6 +266,24 @@ describe('rate', () => {
       rate.nativeElement.firstElementChild.children[3].firstElementChild.firstElementChild.click();
       fixture.detectChanges();
       expect(testComponent.formControl.value).toBe(4);
+    });
+  });
+
+  describe('keyboard in RTL', () => {
+    it('should increase with the left arrow and decrease with the right arrow', async () => {
+      TestBed.configureTestingModule({ providers: [provideMockDirectionality()] });
+      TestBed.inject(Directionality).valueSignal.set('rtl');
+      const fixture = TestBed.createComponent(NzTestRateBasicComponent);
+      const testComponent = fixture.componentInstance;
+      await stabilize(fixture);
+      const list = fixture.debugElement.query(By.css('.ant-rate')).nativeElement;
+
+      dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
+      dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
+      expect(testComponent.value()).toBe(2);
+
+      dispatchKeyboardEvent(list, 'keydown', RIGHT_ARROW);
+      expect(testComponent.value()).toBe(1);
     });
   });
 
