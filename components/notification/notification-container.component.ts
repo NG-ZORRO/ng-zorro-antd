@@ -38,7 +38,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.top]="top"
       [style.left]="'0px'"
     >
-      @for (instance of topLeftInstances; track instance) {
+      @for (instance of topLeftInstances; track instance.messageId) {
         <nz-notification [instance]="instance" placement="topLeft" (destroyed)="remove($event.id, $event.userAction)" />
       }
     </div>
@@ -48,7 +48,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.top]="top"
       [style.right]="'0px'"
     >
-      @for (instance of topRightInstances; track instance) {
+      @for (instance of topRightInstances; track instance.messageId) {
         <nz-notification
           [instance]="instance"
           placement="topRight"
@@ -62,7 +62,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.bottom]="bottom"
       [style.left]="'0px'"
     >
-      @for (instance of bottomLeftInstances; track instance) {
+      @for (instance of bottomLeftInstances; track instance.messageId) {
         <nz-notification
           [instance]="instance"
           placement="bottomLeft"
@@ -76,7 +76,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.bottom]="bottom"
       [style.right]="'0px'"
     >
-      @for (instance of bottomRightInstances; track instance) {
+      @for (instance of bottomRightInstances; track instance.messageId) {
         <nz-notification
           [instance]="instance"
           placement="bottomRight"
@@ -91,7 +91,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.left]="'50%'"
       [style.transform]="'translateX(-50%)'"
     >
-      @for (instance of topInstances; track instance) {
+      @for (instance of topInstances; track instance.messageId) {
         <nz-notification [instance]="instance" placement="top" (destroyed)="remove($event.id, $event.userAction)" />
       }
     </div>
@@ -102,7 +102,7 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
       [style.left]="'50%'"
       [style.transform]="'translateX(-50%)'"
     >
-      @for (instance of bottomInstances; track instance) {
+      @for (instance of bottomInstances; track instance.messageId) {
         <nz-notification [instance]="instance" placement="bottom" (destroyed)="remove($event.id, $event.userAction)" />
       }
     </div>
@@ -172,12 +172,11 @@ export class NzNotificationContainerComponent extends NzMNContainerComponent<Not
     this.cdr.markForCheck();
   }
 
-  private replaceNotification(old: NzNotificationData, _new: NzNotificationData): void {
-    old.title = _new.title;
-    old.content = _new.content;
-    old.template = _new.template;
-    old.type = _new.type;
-    old.options = _new.options;
+  private replaceNotification(old: Required<NzNotificationData>, _new: Required<NzNotificationData>): void {
+    const { title, content, template, type, options } = _new;
+    // Use a new object, so that the `OnPush` notification component is notified of the change.
+    const replaced = { ...old, title, content, template, type, options };
+    this.instances = this.instances.map(instance => (instance === old ? replaced : instance));
   }
 
   protected override readyInstances(): void {

@@ -4,7 +4,17 @@
  */
 
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, EventEmitter, Input, Output, viewChild, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  viewChild,
+  ViewEncapsulation
+} from '@angular/core';
 
 import { NzOutletModule } from 'ng-zorro-antd/core/outlet';
 import { NzIconModule } from 'ng-zorro-antd/icon';
@@ -100,7 +110,7 @@ import { NzNotificationData } from './typings';
   `,
   encapsulation: ViewEncapsulation.None
 })
-export class NzNotificationComponent extends NzMNComponent {
+export class NzNotificationComponent extends NzMNComponent implements OnChanges {
   @Input() instance!: Required<NzNotificationData>;
   @Input() index!: number;
   @Input() placement?: string;
@@ -126,6 +136,12 @@ export class NzNotificationComponent extends NzMNComponent {
     this.destroyRef.onDestroy(() => {
       this.instance.onClick.complete();
     });
+  }
+
+  ngOnChanges({ instance }: SimpleChanges): void {
+    if (instance && !instance.isFirstChange()) {
+      this.updateOptions();
+    }
   }
 
   onClick(event: MouseEvent): void {
