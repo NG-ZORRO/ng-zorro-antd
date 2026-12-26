@@ -126,7 +126,10 @@ export default {
     uploadError: 'Yükləmə xətası',
     previewFile: 'Fayla önbaxış'
   },
+  Empty: {
+    description: 'Məlumat yoxdur'
+  },
   Form: {
-    optional: '(məcburi)'
+    optional: '(istəyə bağlı)'
   }
 };
