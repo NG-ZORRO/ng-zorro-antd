@@ -355,7 +355,12 @@ export class NzDatePickerComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   set nzShowTime(value: SupportTimeOptions | boolean) {
-    this.showTime = typeof value === 'object' ? value : toBoolean(value);
+    const showTime = typeof value === 'object' ? value : toBoolean(value);
+    if (this.showTime && !showTime) {
+      // Discard the popup's unaccepted endpoint before the input bindings are checked.
+      this.panel?.discardRetainedEndpoint();
+    }
+    this.showTime = showTime;
   }
 
   @ViewChild(CdkConnectedOverlay, { static: false }) cdkConnectedOverlay?: CdkConnectedOverlay;

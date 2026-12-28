@@ -218,7 +218,7 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
       if (this.showTime) {
         this.buildTimeOptions();
       } else {
-        this.retainedEndpoint.set(null);
+        this.discardRetainedEndpoint();
       }
     }
     if (changes.panelMode) {
@@ -498,6 +498,22 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
   show(partType: RangePartType): boolean {
     const hide = this.showTime && this.isRange && this.datePickerService.activeInput !== partType;
     return !hide;
+  }
+
+  discardRetainedEndpoint(): void {
+    const retained = this.retainedEndpoint();
+    this.retainedEndpoint.set(null);
+    const currentValue = this.datePickerService.value;
+    if (!retained || !Array.isArray(currentValue) || currentValue[retained.index]?.getTime() !== retained.timestamp) {
+      return;
+    }
+
+    // Date-only selection cannot retain an unaccepted endpoint from the old range.
+    const range = cloneDate(currentValue) as SingleValue[];
+    range[retained.index] = null;
+    this.checkedPartArr[retained.index] = false;
+    this.clearHoverValue();
+    this.datePickerService.setValue(range);
   }
 
   private revalidateRetainedEndpoint(range: SingleValue[], editedIndex: number): void {
