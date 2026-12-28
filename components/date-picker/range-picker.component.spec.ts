@@ -909,6 +909,49 @@ describe('range-picker', () => {
       expect(end).toEqual(new Date('2026-01-08 00:00:00'));
     });
 
+    it('should clear an incompatible same-day end when reselecting a start with nzShowTime', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 15:00:00'), new Date('2026-01-05 10:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-05"]'), 'click');
+      await stabilize();
+
+      // The new start keeps its time, which is later than the old end on the same day.
+      expect(getPickerInput(fixture.debugElement).value).toBe('2026-01-05 15:00:00');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toBe('');
+
+      dispatchMouseEvent(queryFromOverlay('.ant-picker-ok > button'), 'click');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-08"]'), 'click');
+      fixture.detectChanges();
+      dispatchMouseEvent(queryFromOverlay('.ant-picker-ok > button'), 'click');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+
+      const [start, end] = fixtureInstance.modelValue() as Date[];
+      expect(start).toEqual(new Date('2026-01-05 15:00:00'));
+      expect(isSameDay(end, new Date('2026-01-08 00:00:00'))).toBeTruthy();
+    });
+
+    it('should keep a compatible same-day end when reselecting a start with nzShowTime', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 09:00:00'), new Date('2026-01-05 10:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-05"]'), 'click');
+      await stabilize();
+
+      expect(getPickerInput(fixture.debugElement).value).toBe('2026-01-05 09:00:00');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toBe('2026-01-05 10:00:00');
+    });
+
     it('should select date from start to end with side effects', async () => {
       const initial = [new Date('2018-05-15'), new Date('2018-06-15')];
       fixtureInstance.modelValue.set(initial);
