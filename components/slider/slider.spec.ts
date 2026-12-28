@@ -1039,6 +1039,19 @@ describe('slider', () => {
       expect(press(UP_ARROW, UP_ARROW, RIGHT_ARROW)).toBe(3);
       expect(press(DOWN_ARROW, LEFT_ARROW)).toBe(1);
     });
+
+    it('should mirror only the left and right arrows of a reversed slider', () => {
+      fixture.componentInstance.reverse.set(true);
+      fixture.detectChanges();
+
+      // The minimum is on the left again, so the left and right arrows work as in LTR.
+      expect(press(RIGHT_ARROW, RIGHT_ARROW)).toBe(2);
+      expect(press(LEFT_ARROW)).toBe(1);
+
+      // The up and down arrows are only reversed.
+      expect(press(DOWN_ARROW, DOWN_ARROW)).toBe(3);
+      expect(press(UP_ARROW)).toBe(2);
+    });
   });
 
   testDirectionality(() => NzTestSliderComponent, By.css('.ant-slider'), 'ant-slider');
@@ -1231,11 +1244,14 @@ class SliderShowTooltipComponent {
 @Component({
   selector: 'nz-test-slider-keyboard',
   imports: [NzSliderModule],
-  template: `<nz-slider [nzRange]="range()" [nzDisabled]="disabled()" [nzVertical]="vertical()" />`
+  template: `
+    <nz-slider [nzRange]="range()" [nzDisabled]="disabled()" [nzVertical]="vertical()" [nzReverse]="reverse()" />
+  `
 })
 class NzTestSliderKeyboardComponent {
   readonly range = signal(false);
   readonly vertical = signal(false);
+  readonly reverse = signal(false);
   readonly disabled = signal(false);
 }
 
