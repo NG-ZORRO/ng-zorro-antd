@@ -1117,6 +1117,90 @@ describe('range-picker', () => {
       expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-07');
     });
 
+    it('should preserve the external range after start-first selection and disabling nzShowTime', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 00:00:00'), new Date('2026-01-05 00:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-02"]'), 'click');
+      await stabilize();
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-05');
+
+      const externalRange = [new Date('2026-01-03 00:00:00'), new Date('2026-01-05 00:00:00')];
+      fixtureInstance.modelValue.set(externalRange);
+      await stabilize();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-03');
+
+      fixtureInstance.nzShowTime.set(false);
+      await stabilize();
+      expect(getPickerContainer()).toBeTruthy();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-03');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-05');
+      expect(fixtureInstance.modelValue()).toEqual(externalRange);
+    });
+
+    it('should preserve the external range after end-first selection and disabling nzShowTime', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 00:00:00'), new Date('2026-01-05 00:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openRightPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-04"]'), 'click');
+      await stabilize();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-01');
+
+      const externalRange = [new Date('2026-01-01 00:00:00'), new Date('2026-01-06 00:00:00')];
+      fixtureInstance.modelValue.set(externalRange);
+      await stabilize();
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-06');
+
+      fixtureInstance.nzShowTime.set(false);
+      await stabilize();
+      expect(getPickerContainer()).toBeTruthy();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-01');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-06');
+      expect(fixtureInstance.modelValue()).toEqual(externalRange);
+    });
+
+    it('should start a new start-first selection cycle after an external range update', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 00:00:00'), new Date('2026-01-05 00:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-02"]'), 'click');
+      await stabilize();
+
+      fixtureInstance.modelValue.set([new Date('2026-01-03 00:00:00'), new Date('2026-01-07 00:00:00')]);
+      await stabilize();
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-07');
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-08"]'), 'click');
+      await stabilize();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-08');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toBe('');
+    });
+
+    it('should start a new end-first selection cycle after an external range update', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 00:00:00'), new Date('2026-01-05 00:00:00')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openRightPickerByClickTrigger();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-04"]'), 'click');
+      await stabilize();
+
+      fixtureInstance.modelValue.set([new Date('2026-01-03 00:00:00'), new Date('2026-01-06 00:00:00')]);
+      await stabilize();
+      expect(getPickerInput(fixture.debugElement).value).toContain('2026-01-03');
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-02"]'), 'click');
+      await stabilize();
+      expect(getPickerInput(fixture.debugElement).value).toBe('');
+      expect(getRangePickerRightInput(fixture.debugElement).value).toContain('2026-01-02');
+    });
+
     it('should select date from start to end with side effects', async () => {
       const initial = [new Date('2018-05-15'), new Date('2018-06-15')];
       fixtureInstance.modelValue.set(initial);

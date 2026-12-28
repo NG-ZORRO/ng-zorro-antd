@@ -855,6 +855,8 @@ export class NzDatePickerComponent implements OnInit, OnChanges, AfterViewInit, 
   onTouchedFn: OnTouchedType = () => void 0;
 
   writeValue(value: CompatibleDate): void {
+    // An external form write installs a new accepted value, not an in-progress edit.
+    this.panel?.resetSelection();
     this.setValue(value);
     this.cdr.markForCheck();
   }

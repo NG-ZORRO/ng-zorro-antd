@@ -500,6 +500,11 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
     return !hide;
   }
 
+  resetSelection(): void {
+    this.clearHoverValue();
+    this.resetCheckedPart();
+  }
+
   discardRetainedEndpoint(): void {
     const retained = this.retainedEndpoint();
     this.retainedEndpoint.set(null);
