@@ -270,20 +270,40 @@ describe('rate', () => {
   });
 
   describe('keyboard in RTL', () => {
-    it('should increase with the left arrow and decrease with the right arrow', async () => {
+    let fixture: ComponentFixture<NzTestRateBasicComponent>;
+    let testComponent: NzTestRateBasicComponent;
+    let list: HTMLElement;
+
+    beforeEach(async () => {
       TestBed.configureTestingModule({ providers: [provideMockDirectionality()] });
       TestBed.inject(Directionality).valueSignal.set('rtl');
-      const fixture = TestBed.createComponent(NzTestRateBasicComponent);
-      const testComponent = fixture.componentInstance;
+      fixture = TestBed.createComponent(NzTestRateBasicComponent);
+      testComponent = fixture.componentInstance;
       await stabilize(fixture);
-      const list = fixture.debugElement.query(By.css('.ant-rate')).nativeElement;
+      list = fixture.debugElement.query(By.css('.ant-rate')).nativeElement;
+    });
 
+    it('should increase with the left arrow and decrease with the right arrow', () => {
       dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
       dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
       expect(testComponent.value()).toBe(2);
 
       dispatchKeyboardEvent(list, 'keydown', RIGHT_ARROW);
       expect(testComponent.value()).toBe(1);
+    });
+
+    it('should change by half a star when nzAllowHalf is true', async () => {
+      testComponent.allowHalf.set(true);
+      await stabilize(fixture);
+
+      dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
+      expect(testComponent.value()).toBe(0.5);
+
+      dispatchKeyboardEvent(list, 'keydown', LEFT_ARROW);
+      expect(testComponent.value()).toBe(1);
+
+      dispatchKeyboardEvent(list, 'keydown', RIGHT_ARROW);
+      expect(testComponent.value()).toBe(0.5);
     });
   });
 
