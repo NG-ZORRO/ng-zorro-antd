@@ -418,31 +418,23 @@ describe('range-picker', () => {
       expect(nzOnChange).not.toHaveBeenCalled();
     });
 
-    it('should support nzInline', () => {
+    it('should support nzInline', async () => {
       const nzOnChange = vi.spyOn(fixtureInstance, 'modelValueChange').mockImplementation(() => {});
       fixtureInstance.modelValue.set([new Date('2018-11-11'), new Date('2018-11-11')]);
       fixtureInstance.nzInline.set(true);
-      fixture.detectChanges();
-      vi.advanceTimersByTime(10000);
-      fixture.detectChanges();
+      // Let ngModel install its initial value before beginning the user's selection.
+      await stabilize(10000);
       overlayContainerElement = debugElement.nativeElement as HTMLLIElement;
 
-      const left = getFirstCell('left'); // Use the first cell
+      const left = queryFromOverlay('.ant-picker-panel:first-child td.ant-picker-cell[title^="2018-11-11"]');
       dispatchMouseEvent(left, 'click');
-      fixture.detectChanges();
-      vi.advanceTimersByTime(10000);
-      fixture.detectChanges();
+      await stabilize(10000);
       expect(nzOnChange).not.toHaveBeenCalled();
-      // now the cursor focus on right
-      const right = getFirstCell('right');
-      const rightText = right.textContent!.trim();
+
+      const right = queryFromRightPanel('td.ant-picker-cell[title^="2018-12-05"]');
       dispatchMouseEvent(right, 'click');
-      fixture.detectChanges();
-      vi.advanceTimersByTime(10000);
-      fixture.detectChanges();
-      const result = (nzOnChange.mock.calls[0] as Date[][])[0];
-      expect((result[0] as Date).getDate()).toBe(11);
-      expect((result[1] as Date).getDate()).toBe(+rightText);
+      await stabilize(10000);
+      expect(nzOnChange).toHaveBeenCalledWith([new Date('2018-11-11'), new Date('2018-12-05')]);
     });
 
     it('should support correct position for top arrow', () => {
