@@ -878,6 +878,37 @@ describe('range-picker', () => {
       expect(end).toEqual(new Date('2026-01-05 23:59:59'));
     });
 
+    it('should clear the stale end value when the reselected start crosses it with nzShowTime', async () => {
+      fixtureInstance.modelValue.set([new Date('2026-01-01 00:00:00'), new Date('2026-01-05 23:59:59')]);
+      fixtureInstance.nzShowTime.set(true);
+      await stabilize();
+      openPickerByClickTrigger();
+
+      // Reselect a start date after the existing end date.
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-06"]'), 'click');
+      await stabilize();
+
+      // The stale end is incompatible with the new start, so it must be cleared
+      // instead of reversing the pair and discarding the new start on confirmation.
+      expect(getRangePickerRightInput(fixture.debugElement).value).toBe('');
+
+      dispatchMouseEvent(queryFromOverlay('.ant-picker-ok > button'), 'click');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+
+      dispatchMouseEvent(queryFromOverlay('td.ant-picker-cell[title^="2026-01-08"]'), 'click');
+      fixture.detectChanges();
+      dispatchMouseEvent(queryFromOverlay('.ant-picker-ok > button'), 'click');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+
+      const [start, end] = fixtureInstance.modelValue() as Date[];
+      expect(start).toEqual(new Date('2026-01-06 00:00:00'));
+      expect(end).toEqual(new Date('2026-01-08 00:00:00'));
+    });
+
     it('should select date from start to end with side effects', async () => {
       const initial = [new Date('2018-05-15'), new Date('2018-06-15')];
       fixtureInstance.modelValue.set(initial);
