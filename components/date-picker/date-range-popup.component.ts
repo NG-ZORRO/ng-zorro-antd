@@ -324,7 +324,8 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
       const isFreshSelection = !this.checkedPartArr[0] && !this.checkedPartArr[1];
 
       // A new cell click should start a fresh range even when reopening with a complete existing value.
-      if (isDateCellClick && hasCompleteRange && isFreshSelection) {
+      // With a time picker each part is confirmed separately, so keep the other part (and its time).
+      if (isDateCellClick && hasCompleteRange && isFreshSelection && !this.hasTimePicker) {
         selectedValue[this.datePickerService.getActiveIndex(this.reversedPart(checkedPart))] = null;
       }
 
