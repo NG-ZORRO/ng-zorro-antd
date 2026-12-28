@@ -4,8 +4,9 @@
  */
 
 import { ESCAPE } from '@angular/cdk/keycodes';
-import { OverlayContainer } from '@angular/cdk/overlay';
-import { Component, signal } from '@angular/core';
+import { OverlayContainer, OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
+import { Component, signal, type AnimationCallbackEvent } from '@angular/core';
 import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -112,6 +113,80 @@ describe('dropdown', () => {
     expect(overlayContainerElement.textContent).toBe('');
     const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
     dispatchFakeEvent(dropdownElement, 'click');
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.textContent).toContain('1st menu item');
+  });
+
+  it('should not throw when disposal is requested during attach', async () => {
+    const fixture = TestBed.createComponent(NzTestDropdownComponent);
+    fixture.detectChanges();
+    const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.textContent).toContain('1st menu item');
+
+    dispatchFakeEvent(dropdownElement, 'mouseleave');
+    await stabilize(fixture, 1000);
+
+    const directive = fixture.debugElement.query(By.directive(NzDropdownDirective)).injector.get(NzDropdownDirective);
+    const overlayRef = (directive as unknown as { overlayRef: OverlayRef | null }).overlayRef;
+    expect(overlayRef).not.toBeNull();
+    const portal = (directive as unknown as { portal: TemplatePortal }).portal;
+
+    // Simulate the leave animation completing, and disposing the overlay,
+    // re-entrantly while CDK is creating the menu view inside attach,
+    // before it finishes attaching (position strategy, host classes, ...).
+    const viewContainerRef = portal.viewContainerRef!;
+    const originalCreateEmbeddedView = viewContainerRef.createEmbeddedView.bind(viewContainerRef);
+    let disposeRequested = false;
+    vi.spyOn(viewContainerRef, 'createEmbeddedView').mockImplementation(((
+      ...args: Parameters<typeof viewContainerRef.createEmbeddedView>
+    ) => {
+      const viewRef = originalCreateEmbeddedView(...args);
+      if (!disposeRequested) {
+        disposeRequested = true;
+        directive.nzDropdownMenu!.animationStateChange$.emit({
+          animationComplete: () => {}
+        } as AnimationCallbackEvent);
+      }
+      return viewRef;
+    }) as typeof viewContainerRef.createEmbeddedView);
+
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
+    await stabilize(fixture, 1000);
+
+    expect(disposeRequested).toBe(true);
+    // The deferred dispose runs once attach returns instead of crashing on a null host.
+    expect(overlayContainerElement.querySelector('.ant-dropdown')).toBeNull();
+    expect((directive as unknown as { overlayRef: OverlayRef | null }).overlayRef).toBeNull();
+
+    // Reopening recreates the overlay.
+    dispatchFakeEvent(dropdownElement, 'mouseleave');
+    await stabilize(fixture, 1000);
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.textContent).toContain('1st menu item');
+  });
+
+  it('should recreate the overlay when the previous one was disposed', async () => {
+    const fixture = TestBed.createComponent(NzTestDropdownComponent);
+    fixture.detectChanges();
+    const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.textContent).toContain('1st menu item');
+
+    dispatchFakeEvent(dropdownElement, 'mouseleave');
+    await stabilize(fixture, 1000);
+
+    // Dispose behind the directive's back, as disposeOnNavigation would:
+    // the stale reference has no host element and attaching it is a no-op.
+    const directive = fixture.debugElement.query(By.directive(NzDropdownDirective)).injector.get(NzDropdownDirective);
+    const overlayRef = (directive as unknown as { overlayRef: OverlayRef | null }).overlayRef;
+    overlayRef!.dispose();
+    expect(overlayRef!.hostElement).toBeNull();
+
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
     await stabilize(fixture, 1000);
     expect(overlayContainerElement.textContent).toContain('1st menu item');
   });
