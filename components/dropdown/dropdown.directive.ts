@@ -25,6 +25,7 @@ import {
   OnChanges,
   Output,
   Renderer2,
+  signal,
   SimpleChanges,
   ViewContainerRef,
   type AnimationCallbackEvent
@@ -68,8 +69,8 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
 
   private portal?: TemplatePortal;
   private overlayRef: OverlayRef | null = null;
-  private attaching = false;
-  private disposePending = false;
+  private readonly attaching = signal(false);
+  private readonly disposePending = signal(false);
 
   private inputVisible$ = new BehaviorSubject<boolean>(false);
   private nzTrigger$ = new BehaviorSubject<'click' | 'hover'>('hover');
@@ -96,14 +97,14 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
   private disposeOverlay(): void {
     // Disposing mid-attach nulls the overlay host while CDK is still using it
     // (classList of null), so defer until the attach call has returned.
-    if (this.attaching) {
-      this.disposePending = true;
+    if (this.attaching()) {
+      this.disposePending.set(true);
       return;
     }
     // Drop the reference first so re-entrant emissions cannot reuse a disposed overlay.
     const overlayRef = this.overlayRef;
     this.overlayRef = null;
-    this.disposePending = false;
+    this.disposePending.set(false);
     overlayRef?.dispose();
   }
 
@@ -224,12 +225,12 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
             // Initialize arrow and placement on open
             this.setDropdownMenuValue('nzArrow', this.nzArrow);
             this.nzDropdownMenu?.placement.set(this.nzPlacement);
-            this.attaching = true;
+            this.attaching.set(true);
             try {
               this.overlayRef.attach(this.portal);
             } finally {
-              this.attaching = false;
-              if (this.disposePending) {
+              this.attaching.set(false);
+              if (this.disposePending()) {
                 this.disposeOverlay();
               }
             }
