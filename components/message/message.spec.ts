@@ -135,6 +135,26 @@ describe('message', () => {
     expect(overlayContainerElement.textContent).not.toContain('EXISTS');
   });
 
+  it('should keep a hovered message open when another message is created', async () => {
+    const options = { nzDuration: 2000, nzAnimate: false, nzPauseOnHover: true };
+    messageService.create('', 'HOVERED', options);
+    await stabilize();
+    overlayContainerElement = overlayContainer.getContainerElement();
+    const messageElement = getMessageElement();
+    dispatchMouseEvent(messageElement, 'mouseenter');
+
+    messageService.create('', 'ANOTHER', options);
+    await stabilize(5000);
+    expect(overlayContainerElement.textContent).toContain('HOVERED');
+    expect(overlayContainerElement.textContent).not.toContain('ANOTHER');
+
+    dispatchMouseEvent(messageElement, 'mouseleave');
+    await stabilize(1999);
+    expect(overlayContainerElement.textContent).toContain('HOVERED');
+    await stabilize(1);
+    expect(overlayContainerElement.textContent).not.toContain('HOVERED');
+  });
+
   it('should not destroyed automatically but manually', async () => {
     const filledMessage = messageService.success('SUCCESS', { nzDuration: 0 });
     overlayContainerElement = overlayContainer.getContainerElement();
