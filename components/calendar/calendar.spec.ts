@@ -10,11 +10,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
+import { enUS, zhCN } from 'date-fns/locale';
 import { vi } from 'vitest';
 
 import { provideNzNoAnimation } from 'ng-zorro-antd/core/animation';
 import { testDirectionality } from 'ng-zorro-antd/core/testing';
-import { CandyDate, provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
+import { CandyDate, NzDateAdapter, provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
+import { en_US, NzI18nService } from 'ng-zorro-antd/i18n';
 
 import { NzCalendarHeaderComponent as CalendarHeader } from './calendar-header.component';
 import { NzCalendarComponent as Calendar, NzCalendarMode } from './calendar.component';
@@ -26,6 +28,33 @@ describe('calendar', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideNzNoAnimation(), provideNzDateFnsAdapter({ firstDayOfWeek: 0 })]
+    });
+  });
+
+  describe('date adapter locale changes', () => {
+    it.each<NzCalendarMode>(['month', 'year'])('should refresh the %s grid without changing inputs', async mode => {
+      TestBed.inject(NzI18nService).setLocale(en_US);
+      const adapter = TestBed.inject(NzDateAdapter);
+      adapter.setLocale(enUS);
+      const fixture = TestBed.createComponent(Calendar);
+      fixture.componentRef.setInput('nzValue', new Date(2024, 0, 15));
+      fixture.componentRef.setInput('nzMode', mode);
+      await fixture.whenStable();
+
+      const element: HTMLElement = fixture.nativeElement;
+      const label = (): string | undefined =>
+        element.querySelector(mode === 'month' ? 'thead th' : '.ant-picker-calendar-date-value')?.textContent?.trim();
+      expect(label()).toBe(mode === 'month' ? 'Su' : 'Jan');
+
+      adapter.setLocale(zhCN);
+      await fixture.whenStable();
+
+      expect(label()).toBe(mode === 'month' ? '日' : '1月');
+
+      adapter.setLocale(enUS);
+      await fixture.whenStable();
+
+      expect(label()).toBe(mode === 'month' ? 'Su' : 'Jan');
     });
   });
 

@@ -24,7 +24,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, merge, of } from 'rxjs';
-import { delay, map, mergeMap, startWith, switchMap } from 'rxjs/operators';
+import { map, mergeMap, startWith, switchMap } from 'rxjs/operators';
 
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
@@ -127,17 +127,13 @@ export class NzTheadComponent<T> implements AfterContentInit, AfterViewInit, OnI
                 sortPriority: nzSortPriority,
                 sortOrder: sortOrder!,
                 filterFn: nzFilterFn!,
+                filterMultiple: item.nzFilterMultiple,
                 filterValue: nzFilterValue
               };
             })
-        ),
-        // TODO: after checked error here
-        delay(0),
-        takeUntilDestroyed(this.destroyRef)
+        )
       );
-      listOfCalcOperator$.subscribe(list => {
-        this.nzTableDataService?.listOfCalcOperator$.next(list);
-      });
+      this.nzTableDataService.bindCalcOperators(listOfCalcOperator$, this.destroyRef);
     }
   }
 

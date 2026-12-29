@@ -4,6 +4,7 @@
  */
 
 import { OverlayContainer } from '@angular/cdk/overlay';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -116,6 +117,26 @@ describe('tooltip', () => {
       expect(overlayContainerElement.textContent).toContain(title);
       vi.advanceTimersByTime(50);
       expect(overlayContainerElement.textContent).not.toContain(title);
+    });
+
+    it('should hide a hover tooltip only when its origin scrolls out of view', () => {
+      const container: HTMLElement = fixture.nativeElement.querySelector('[cdkScrollable]');
+      const trigger = container.querySelector('button')!;
+      dispatchMouseEvent(trigger, 'mouseenter');
+      waitingForTooltipToggling();
+
+      container.scrollTop = 8;
+      container.dispatchEvent(new Event('scroll'));
+      expect(overlayContainerElement.textContent).toContain('scroll tooltip');
+
+      container.scrollTop = 64;
+      container.dispatchEvent(new Event('scroll'));
+      expect(overlayContainerElement.textContent).not.toContain('scroll tooltip');
+
+      container.scrollTop = 0;
+      dispatchMouseEvent(trigger, 'mouseenter');
+      waitingForTooltipToggling();
+      expect(overlayContainerElement.querySelector('.ant-tooltip')?.checkVisibility()).toBe(true);
     });
 
     it('should click mode work', () => {
@@ -493,7 +514,7 @@ function getOverlayElementForTooltip(tooltip: NzTooltipBaseDirective): HTMLEleme
 }
 
 @Component({
-  imports: [NzTooltipModule],
+  imports: [CdkScrollable, NzTooltipModule],
   template: `
     <a
       #titleString
@@ -541,6 +562,10 @@ function getOverlayElementForTooltip(tooltip: NzTooltipBaseDirective): HTMLEleme
       <button>A</button>
       <button #inBtnGroup nz-tooltip nzTooltipTitle="title-string">B</button>
       <button>C</button>
+    </div>
+
+    <div cdkScrollable style="height: 40px; overflow: auto">
+      <button nz-tooltip="scroll tooltip" style="height: 32px; margin-bottom: 100px">Hover</button>
     </div>
 
     <ng-template #template>title-template</ng-template>
