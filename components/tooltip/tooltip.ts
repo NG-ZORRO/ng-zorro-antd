@@ -3,13 +3,20 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { OverlayModule } from '@angular/cdk/overlay';
+import {
+  CdkConnectedOverlay,
+  ConnectedOverlayPositionChange,
+  FlexibleConnectedPositionStrategy,
+  OverlayModule
+} from '@angular/cdk/overlay';
+import { ScrollDispatcher } from '@angular/cdk/scrolling';
 import {
   booleanAttribute,
   Component,
   Directive,
   ElementRef,
   EventEmitter,
+  inject,
   Input,
   Output,
   ViewEncapsulation
@@ -85,6 +92,7 @@ export class NzTooltipDirective extends NzTooltipBaseDirective {
       [cdkConnectedOverlayPositions]="_positions"
       [nzArrowPointAtCenter]="nzArrowPointAtCenter"
       (overlayOutsideClick)="onClickOutside($event)"
+      (attach)="onOverlayAttach(overlay)"
       (detach)="hide()"
       (positionChange)="onPositionChange($event)"
     >
@@ -109,6 +117,8 @@ export class NzTooltipDirective extends NzTooltipBaseDirective {
   imports: [OverlayModule, NzNoAnimationDirective, NzOutletModule, NzOverlayModule]
 })
 export class NzTooltipComponent extends NzTooltipBaseComponent {
+  private readonly scrollDispatcher = inject(ScrollDispatcher);
+
   protected _animationPrefix = 'ant-zoom-big-fast';
   override nzTitle: NzTSType | null = null;
   nzTitleContext: object | null = null;
@@ -123,6 +133,24 @@ export class NzTooltipComponent extends NzTooltipBaseComponent {
   protected readonly zoomAnimationLeave = withAnimationCheck(
     () => `${this._animationPrefix}-leave ${this._animationPrefix}-leave-active`
   );
+
+  protected onOverlayAttach(overlay: CdkConnectedOverlay): void {
+    overlay.overlayRef.overlayElement.style.display = '';
+    const strategy = overlay.overlayRef.getConfig().positionStrategy;
+    if (strategy instanceof FlexibleConnectedPositionStrategy) {
+      strategy.withScrollableContainers(this.scrollDispatcher.getAncestorScrollContainers(this.origin));
+    }
+  }
+
+  override onPositionChange(position: ConnectedOverlayPositionChange): void {
+    if (this.nzTrigger === 'hover' && position.scrollableViewProperties.isOriginOutsideView) {
+      // Don't show the leave animation at the off-screen origin.
+      this.overlay.overlayRef.overlayElement.style.display = 'none';
+      this.hide();
+      return;
+    }
+    super.onPositionChange(position);
+  }
 
   protected isEmpty(): boolean {
     return isTooltipEmpty(this.nzTitle);

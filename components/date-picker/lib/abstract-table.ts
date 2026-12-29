@@ -4,6 +4,8 @@
  */
 
 import {
+  ChangeDetectorRef,
+  DestroyRef,
   Directive,
   EventEmitter,
   Input,
@@ -13,10 +15,12 @@ import {
   SimpleChange,
   SimpleChanges,
   TemplateRef,
-  booleanAttribute
+  booleanAttribute,
+  inject
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { CandyDate } from 'ng-zorro-antd/core/time';
+import { CandyDate, NzDateAdapter } from 'ng-zorro-antd/core/time';
 import { FunctionProp } from 'ng-zorro-antd/core/types';
 import { NzCalendarI18nInterface } from 'ng-zorro-antd/i18n';
 
@@ -24,6 +28,10 @@ import { DateBodyRow, DateCell } from './interface';
 
 @Directive()
 export abstract class AbstractTable implements OnInit, OnChanges {
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly dateAdapterLocaleChanges = inject(NzDateAdapter).localeChanges;
+
   headRow: DateCell[] = [];
   bodyRows: DateBodyRow[] = [];
   MAX_ROW = 6;
@@ -81,6 +89,10 @@ export abstract class AbstractTable implements OnInit, OnChanges {
 
   ngOnInit(): void {
     this.render();
+    this.dateAdapterLocaleChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.render();
+      this.cdr.markForCheck();
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {

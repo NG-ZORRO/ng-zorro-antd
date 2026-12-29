@@ -21,7 +21,12 @@ import { NzMenuModeType, NzSubmenuTrigger } from './menu.types';
       <nz-icon [nzType]="nzIcon" />
     }
     <ng-container *nzStringTemplateOutlet="nzTitle">
-      <span class="ant-menu-title-content">{{ nzTitle }}</span>
+      <span
+        [class.ant-dropdown-menu-title-content]="isMenuInsideDropdown"
+        [class.ant-menu-title-content]="!isMenuInsideDropdown"
+      >
+        {{ nzTitle }}
+      </span>
     </ng-container>
     <ng-content />
     @if (isMenuInsideDropdown) {

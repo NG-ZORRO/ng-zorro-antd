@@ -5,7 +5,16 @@
 
 import { BACKSPACE, DOWN_ARROW, ENTER, ESCAPE, SPACE, TAB, UP_ARROW } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
-import { ApplicationRef, Component, signal, SimpleChange, TemplateRef, ViewChild, WritableSignal } from '@angular/core';
+import {
+  ApplicationRef,
+  Component,
+  signal,
+  SimpleChange,
+  TemplateRef,
+  ViewChild,
+  ViewEncapsulation,
+  WritableSignal
+} from '@angular/core';
 import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -622,6 +631,16 @@ describe('select', () => {
       expect(component.openChange).toHaveBeenCalledWith(false);
       expect(component.openChange).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('should not clip search text with an inherited font and letter spacing', async () => {
+    const fixture = TestBed.createComponent(TestSelectSearchStyleComponent);
+    await fixture.whenStable();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+    input.focus();
+    input.value = 'initial selection';
+    dispatchFakeEvent(input, 'input');
+    expect(input.scrollWidth).toBe(input.clientWidth);
   });
 
   describe('multiple template mode', () => {
@@ -2012,6 +2031,16 @@ export class TestSelectTemplateDefaultComponent {
 export class TestSelectOptionItemTemplateComponent {
   readonly context = signal({ nzValue: 'value', label: 'label' });
 }
+
+@Component({
+  imports: [NzSelectModule],
+  template: `<nz-select nzMode="multiple" style="width: 400px; font-family: monospace; letter-spacing: -1px" />`,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    @import './style/testing.less';
+  `
+})
+class TestSelectSearchStyleComponent {}
 
 @Component({
   imports: [FormsModule, NzSelectModule],

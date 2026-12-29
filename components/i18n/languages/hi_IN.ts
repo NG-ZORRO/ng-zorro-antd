@@ -7,7 +7,7 @@ export default {
   locale: 'hi',
   Pagination: {
     items_per_page: '/ पृष्ठ',
-    jump_to: 'इस पर चलें',
+    jump_to: 'इस पर जाएं',
     jump_to_confirm: 'पुष्टि करें',
     page: '',
     prev_page: 'पिछला पृष्ठ',
@@ -25,9 +25,9 @@ export default {
       locale: 'hi_IN',
       today: 'आज',
       now: 'अभी',
-      backToToday: 'आज तक',
+      backToToday: 'आज पर लौटें',
       ok: 'ठीक',
-      clear: 'स्पष्ट',
+      clear: 'साफ़ करें',
       month: 'महीना',
       year: 'साल',
       timeSelect: 'समय का चयन करें',
@@ -47,7 +47,7 @@ export default {
       nextYear: 'अगले साल (Ctrl + दाहिना)',
       previousDecade: 'पिछला दशक',
       nextDecade: 'अगले दशक',
-      previousCentury: 'पीछ्ली शताब्दी',
+      previousCentury: 'पिछली सदी',
       nextCentury: 'अगली सदी',
       yearPlaceholder: 'वर्ष चुनें',
       quarterPlaceholder: 'तिमाही चुनें',
@@ -73,9 +73,9 @@ export default {
       locale: 'hi_IN',
       today: 'आज',
       now: 'अभी',
-      backToToday: 'आज तक',
+      backToToday: 'आज पर लौटें',
       ok: 'ठीक',
-      clear: 'स्पष्ट',
+      clear: 'साफ़ करें',
       month: 'महीना',
       year: 'साल',
       timeSelect: 'समय का चयन करें',
@@ -95,7 +95,7 @@ export default {
       nextYear: 'अगले साल (Ctrl + दाहिना)',
       previousDecade: 'पिछला दशक',
       nextDecade: 'अगले दशक',
-      previousCentury: 'पीछ्ली शताब्दी',
+      previousCentury: 'पिछली सदी',
       nextCentury: 'अगली सदी',
       yearPlaceholder: 'वर्ष चुनें',
       quarterPlaceholder: 'तिमाही चुनें',
@@ -114,13 +114,13 @@ export default {
     placeholder: 'कृपया चुनें'
   },
   Table: {
-    filterTitle: 'सूची बंद करें',
-    filterConfirm: 'अच्छी तरह से',
+    filterTitle: 'फ़िल्टर मेनू',
+    filterConfirm: 'ठीक है',
     filterReset: 'रीसेट',
     emptyText: 'कोई जानकारी नहीं',
     selectAll: 'वर्तमान पृष्ठ का चयन करें',
-    selectInvert: 'वर्तमान पृष्ठ घुमाएं',
-    sortTitle: 'द्वारा क्रमबद्ध करें',
+    selectInvert: 'वर्तमान पृष्ठ का चयन उलटें',
+    sortTitle: 'क्रमबद्ध करें',
     filterEmptyText: 'कोई फ़िल्टर नहीं',
     selectNone: 'सभी डेटा साफ़ करें',
     selectionAll: 'सभी डेटा का चयन करें',
@@ -131,26 +131,26 @@ export default {
     cancelSort: 'छँटाई रद्द करने के लिए क्लिक करें'
   },
   Modal: {
-    okText: 'अच्छी तरह से',
-    cancelText: 'रद्द करना',
-    justOkText: 'अच्छी तरह से'
+    okText: 'ठीक है',
+    cancelText: 'रद्द करें',
+    justOkText: 'ठीक है'
   },
   Popconfirm: {
-    okText: 'अच्छी तरह से',
-    cancelText: 'रद्द करना'
+    okText: 'ठीक है',
+    cancelText: 'रद्द करें'
   },
   Transfer: {
     titles: ['', ''],
     notFoundContent: 'नहीं मिला',
     searchPlaceholder: 'यहां खोजें',
-    itemUnit: 'तत्त्व',
-    itemsUnit: 'विषय-वस्तु',
-    remove: 'हटाए',
+    itemUnit: 'आइटम',
+    itemsUnit: 'आइटम',
+    remove: 'हटाएं',
     selectCurrent: 'वर्तमान पृष्ठ का चयन करें',
     removeCurrent: 'वर्तमान पृष्ठ हटाएं',
     selectAll: 'सभी डेटा का चयन करें',
     removeAll: 'सभी डेटा हटाएं',
-    selectInvert: 'वर्तमान पृष्ठ को उल्टा करें'
+    selectInvert: 'वर्तमान पृष्ठ का चयन उलटें'
   },
   Select: {
     notFoundContent: 'नहीं मिला'
@@ -173,9 +173,9 @@ export default {
   },
   Text: {
     edit: 'संपादित करें',
-    copy: 'प्रतिलिपि',
+    copy: 'कॉपी करें',
     copied: 'कॉपी किया गया',
-    expand: 'विस्तार'
+    expand: 'विस्तार करें'
   },
   PageHeader: {
     back: 'वापस'
