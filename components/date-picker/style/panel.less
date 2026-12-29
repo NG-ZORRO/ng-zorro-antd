@@ -31,6 +31,16 @@
     .@{picker-prefix-cls}-super-next-icon {
       transform: rotate(-45deg);
     }
+
+    .@{picker-prefix-cls}-time-panel {
+      .@{picker-prefix-cls}-content {
+        direction: ltr;
+
+        > * {
+          direction: rtl;
+        }
+      }
+    }
   }
 
   // ========================================================
@@ -607,7 +617,7 @@
       margin: 0;
       padding: 0;
       overflow-y: hidden;
-      text-align: left;
+      text-align: start;
       list-style: none;
       transition: background @animation-duration-slow;
 
@@ -643,7 +653,9 @@
             width: 100%;
             height: @picker-time-panel-cell-height;
             margin: 0;
-            padding: 0 0 0 ((@picker-time-panel-column-width - 28px) / 2);
+            padding-block: 0;
+            padding-inline-start: ((@picker-time-panel-column-width - 28px) / 2);
+            padding-inline-end: 0;
             color: @text-color;
             line-height: @picker-time-panel-cell-height;
             border-radius: 0;
