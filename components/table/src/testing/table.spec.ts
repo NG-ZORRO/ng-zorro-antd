@@ -568,6 +568,26 @@ describe('nz-table', () => {
       expect(tableBody.scrollWidth).toBe(tableBody.clientWidth);
     });
 
+    it.each([473.6, 474, 474.4])('should clear the right scroll shadow at a scroll offset of %s', async scrollLeft => {
+      await sleep(0);
+      const tableBody: HTMLElement = table.nativeElement.querySelector('.ant-table-body');
+      const tableMain: HTMLElement = table.nativeElement.querySelector('.ant-table');
+      vi.spyOn(tableBody, 'scrollWidth', 'get').mockReturnValue(1300);
+      vi.spyOn(tableBody, 'clientWidth', 'get').mockReturnValue(826);
+      const scrollLeftSpy = vi.spyOn(tableBody, 'scrollLeft', 'get').mockReturnValue(472.9);
+
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).toContain('ant-table-ping-right');
+
+      scrollLeftSpy.mockReturnValue(scrollLeft);
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).not.toContain('ant-table-ping-right');
+    });
+
     it('should stop syncing the header scroll position after destroy', async () => {
       await sleep(0);
       const tableHeader: HTMLElement = table.nativeElement.querySelector('.ant-table-header');
