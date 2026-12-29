@@ -4,7 +4,7 @@
  */
 
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DebugElement, signal } from '@angular/core';
+import { Component, DebugElement, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
@@ -287,7 +287,6 @@ export class NzTestFormLabelIntegrateComponent {
 
 @Component({
   imports: [NzFormModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
       nz-form
