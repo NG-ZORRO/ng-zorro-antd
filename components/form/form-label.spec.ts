@@ -10,7 +10,7 @@ import { By } from '@angular/platform-browser';
 
 import { provideNzNoAnimation } from 'ng-zorro-antd/core/animation';
 import { NzFormModule } from 'ng-zorro-antd/form/form.module';
-import { en_US, NzI18nService } from 'ng-zorro-antd/i18n';
+import { az_AZ, en_US, NzI18nService } from 'ng-zorro-antd/i18n';
 
 import { NzFormLabelComponent } from './form-label.component';
 import { NzRequiredMark } from './types';
@@ -166,6 +166,17 @@ describe('form-label', () => {
       expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional')).toBeTruthy();
       expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional').textContent?.trim()).toBe(
         '(optional)'
+      );
+    });
+
+    it('should show the optional label in Azerbaijani', () => {
+      i18nService.setLocale(az_AZ);
+      testComponent.requiredMark.set('optional');
+      fixture.detectChanges();
+
+      const optionalLabel = labels.find(l => l.nativeElement.classList.contains('optional-label'));
+      expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional')?.textContent?.trim()).toBe(
+        '(istəyə bağlı)'
       );
     });
 
