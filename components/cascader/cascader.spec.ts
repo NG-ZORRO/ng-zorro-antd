@@ -2257,7 +2257,10 @@ describe('cascader', () => {
       testComponent = fixture.componentInstance;
     });
 
-    it('should not throw when a leaf is selected while the initial path is loading', async () => {
+    const getLabel = (): string | undefined =>
+      fixture.nativeElement.querySelector('.ant-select-selection-item')?.textContent.trim();
+
+    it('should keep the selected leaf when the initial path finishes loading', async () => {
       const errors: unknown[] = [];
       const onError = (e: ErrorEvent): void => {
         errors.push(e.error ?? e.message);
@@ -2279,9 +2282,40 @@ describe('cascader', () => {
 
         expect(errors).toEqual([]);
         expect(testComponent.value).toEqual(['b']);
+        expect(getLabel()).toBe('B');
+
+        // The loaded children are kept on the option.
+        testComponent.cascader.setMenuOpen(true);
+        fixture.detectChanges();
+        getItemAtColumnAndRow(1, 1)!.click();
+        fixture.detectChanges();
+        expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('A1');
       } finally {
         window.removeEventListener('error', onError);
       }
+    });
+
+    it('should keep a value set while the initial path is loading', async () => {
+      fixture.detectChanges();
+      await sleep(LAZY_LOAD_DELAY / 3); // the initial value starts loading the children of A
+      testComponent.cascader.writeValue(['b']);
+      fixture.detectChanges();
+      expect(getLabel()).toBe('B');
+
+      await sleep(LAZY_LOAD_DELAY * 4); // wait for the children of A
+      fixture.detectChanges();
+      expect(getLabel()).toBe('B');
+    });
+
+    it('should show the initial value when the menu is opened while its path is loading', async () => {
+      fixture.detectChanges();
+      await sleep(LAZY_LOAD_DELAY / 3);
+      testComponent.cascader.setMenuOpen(true);
+      fixture.detectChanges();
+
+      await sleep(LAZY_LOAD_DELAY * 4);
+      fixture.detectChanges();
+      expect(getLabel()).toBe('A / A1');
     });
   });
 
