@@ -36,6 +36,7 @@ import { NzNoAnimationDirective } from 'ng-zorro-antd/core/animation';
 import { cancelAnimationFrame, requestAnimationFrame } from 'ng-zorro-antd/core/polyfill';
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
+import { avoidNodes } from './core/avoid-nodes';
 import { calculateTransform } from './core/utils';
 import { NzGraphData } from './data-source/graph-data-source';
 import { NzGraph } from './graph';
@@ -95,7 +96,9 @@ function isDataSource(value: NzSafeAny): value is NzGraphData {
                 class="nz-graph-edge"
                 nz-graph-edge
                 [edge]="edge"
-                [edgeType]="nzGraphLayoutConfig?.defaultEdge?.type"
+                [edgeType]="
+                  nzGraphLayoutConfig?.defaultEdge?.avoidNodes ? 'line' : nzGraphLayoutConfig?.defaultEdge?.type
+                "
                 [customTemplate]="customGraphEdgeTemplate"
               />
             }
@@ -223,12 +226,17 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
       }
     }
 
-    if ((nzAutoFit && !nzAutoFit.firstChange) || (nzRankDirection && !nzRankDirection.firstChange)) {
+    const routingChanged =
+      nzGraphLayoutConfig &&
+      !nzGraphLayoutConfig.firstChange &&
+      !!nzGraphLayoutConfig.previousValue?.defaultEdge?.avoidNodes !==
+        !!this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes;
+    if ((nzAutoFit && !nzAutoFit.firstChange) || (nzRankDirection && !nzRankDirection.firstChange) || routingChanged) {
       // Render graph
-      if (this.dataSource!.dataSource) {
-        this.drawGraph(this.dataSource!.dataSource, {
+      if (this.dataSource?.dataSource) {
+        this.drawGraph(this.dataSource.dataSource, {
           rankDirection: this.nzRankDirection,
-          expanded: this.dataSource!.expansionModel.selected || []
+          expanded: this.dataSource.expansionModel.selected || []
         }).then(() => {
           this.cdr.markForCheck();
         });
@@ -421,6 +429,9 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
         Object.assign(edge, this.mapOfEdgeAttr[`${edge.v}-${edge.w}`]);
       }
     });
+    if (this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes) {
+      avoidNodes(renderInfo);
+    }
     return renderInfo;
   }
 

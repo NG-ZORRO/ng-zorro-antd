@@ -86,6 +86,7 @@ export interface NzGraphBaseLayout {
   };
   defaultEdge: {
     type: NzGraphEdgeType | string; // Need to support extensions
+    avoidNodes?: boolean;
   };
 }
 
