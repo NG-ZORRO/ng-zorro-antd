@@ -27,6 +27,7 @@ export default {
       weekPlaceholder: 'اختيار الأسبوع',
       rangePlaceholder: ['البداية', 'النهاية'],
       rangeYearPlaceholder: ['سنة البداية', 'سنة النهاية'],
+      rangeQuarterPlaceholder: ['ربع البداية', 'ربع النهاية'],
       rangeMonthPlaceholder: ['شهر البداية', 'شهر النهاية'],
       rangeWeekPlaceholder: ['أسبوع البداية', 'أسبوع النهاية'],
       locale: 'ar_EG',
@@ -58,7 +59,8 @@ export default {
       nextCentury: 'القرن التالى'
     },
     timePickerLocale: {
-      placeholder: 'اختيار الوقت'
+      placeholder: 'اختيار الوقت',
+      rangePlaceholder: ['وقت البداية', 'وقت النهاية']
     },
     dateFormat: 'DD-MM-YYYY',
     monthFormat: 'MM-YYYY',
@@ -66,7 +68,8 @@ export default {
     weekFormat: 'wo-YYYY'
   },
   TimePicker: {
-    placeholder: 'اختيار الوقت'
+    placeholder: 'اختيار الوقت',
+    rangePlaceholder: ['وقت البداية', 'وقت النهاية']
   },
   Calendar: {
     lang: {
@@ -108,7 +111,8 @@ export default {
       nextCentury: 'القرن التالى'
     },
     timePickerLocale: {
-      placeholder: 'اختيار الوقت'
+      placeholder: 'اختيار الوقت',
+      rangePlaceholder: ['وقت البداية', 'وقت النهاية']
     },
     dateFormat: 'DD-MM-YYYY',
     monthFormat: 'MM-YYYY',
@@ -122,6 +126,8 @@ export default {
     filterTitle: 'الفلاتر',
     filterConfirm: 'تأكيد',
     filterReset: 'إعادة ضبط',
+    filterEmptyText: 'لا توجد عوامل تصفية',
+    emptyText: 'لا توجد بيانات',
     selectAll: 'اختيار الكل',
     selectInvert: 'إلغاء الاختيار',
     selectionAll: 'حدد جميع البيانات',
@@ -130,7 +136,10 @@ export default {
     collapse: 'طي الصف',
     triggerDesc: 'ترتيب تنازلي',
     triggerAsc: 'ترتيب تصاعدي',
-    cancelSort: 'إلغاء الترتيب'
+    cancelSort: 'إلغاء الترتيب',
+    filterCheckall: 'تحديد كل العناصر',
+    filterSearchPlaceholder: 'البحث في عوامل التصفية',
+    selectNone: 'إلغاء تحديد كل البيانات'
   },
   Modal: {
     okText: 'تأكيد',
@@ -142,9 +151,16 @@ export default {
     cancelText: 'إلغاء'
   },
   Transfer: {
+    titles: ['', ''],
     searchPlaceholder: 'ابحث هنا',
     itemUnit: 'عنصر',
-    itemsUnit: 'عناصر'
+    itemsUnit: 'عناصر',
+    remove: 'إزالة',
+    selectCurrent: 'تحديد عناصر الصفحة الحالية',
+    removeCurrent: 'إزالة عناصر الصفحة الحالية',
+    selectAll: 'تحديد كل البيانات',
+    removeAll: 'إزالة كل البيانات',
+    selectInvert: 'عكس التحديد في الصفحة الحالية'
   },
   Upload: {
     uploading: 'جاري الرفع...',
