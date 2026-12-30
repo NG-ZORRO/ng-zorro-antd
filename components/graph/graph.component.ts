@@ -37,6 +37,7 @@ import { cancelAnimationFrame, requestAnimationFrame } from 'ng-zorro-antd/core/
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
 import { avoidNodes } from './core/avoid-nodes';
+import { compactLayout } from './core/compact-layout';
 import { calculateTransform } from './core/utils';
 import { NzGraphData } from './data-source/graph-data-source';
 import { NzGraph } from './graph';
@@ -96,9 +97,7 @@ function isDataSource(value: NzSafeAny): value is NzGraphData {
                 class="nz-graph-edge"
                 nz-graph-edge
                 [edge]="edge"
-                [edgeType]="
-                  nzGraphLayoutConfig?.defaultEdge?.avoidNodes ? 'line' : nzGraphLayoutConfig?.defaultEdge?.type
-                "
+                [edgeType]="routeEdges ? 'line' : nzGraphLayoutConfig?.defaultEdge?.type"
                 [customTemplate]="customGraphEdgeTemplate"
               />
             }
@@ -177,6 +176,10 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
   private layoutSetting: NzLayoutSetting = NZ_GRAPH_LAYOUT_SETTING;
   private _dataSubscription?: Subscription | null;
 
+  protected get routeEdges(): boolean {
+    return !!(this.nzGraphLayoutConfig?.layout?.compact || this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes);
+  }
+
   // type guards
   protected readonly typedNodes = nzTypeDefinition<Array<NzGraphNode | NzGraphGroupNode>>();
   protected readonly asNzGraphEdges = (data: unknown): NzGraphEdge[] => data as NzGraphEdge[];
@@ -229,8 +232,9 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
     const routingChanged =
       nzGraphLayoutConfig &&
       !nzGraphLayoutConfig.firstChange &&
-      !!nzGraphLayoutConfig.previousValue?.defaultEdge?.avoidNodes !==
-        !!this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes;
+      (!!nzGraphLayoutConfig.previousValue?.defaultEdge?.avoidNodes !==
+        !!this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes ||
+        !!nzGraphLayoutConfig.previousValue?.layout?.compact !== !!this.nzGraphLayoutConfig?.layout?.compact);
     if ((nzAutoFit && !nzAutoFit.firstChange) || (nzRankDirection && !nzRankDirection.firstChange) || routingChanged) {
       // Render graph
       if (this.dataSource?.dataSource) {
@@ -405,6 +409,15 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
   private buildGraphInfo(data: NzGraphDataDef, options: NzGraphOption): NzGraphGroupNode {
     this.parseInfo(data);
     const renderInfo = buildGraph(data, options, this.layoutSetting) as NzGraphGroupNode;
+    const compact = this.nzGraphLayoutConfig?.layout?.compact;
+    if (compact) {
+      compactLayout(
+        renderInfo,
+        this.nzRankDirection,
+        this.elementRef.nativeElement.getBoundingClientRect(),
+        this.layoutSetting.graph.meta
+      );
+    }
     const dig = (nodes: Array<NzGraphNode | NzGraphGroupNode>): void => {
       nodes.forEach(node => {
         const { x, y } = node;
@@ -429,8 +442,8 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
         Object.assign(edge, this.mapOfEdgeAttr[`${edge.v}-${edge.w}`]);
       }
     });
-    if (this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes) {
-      avoidNodes(renderInfo, this.nzRankDirection);
+    if (this.routeEdges) {
+      avoidNodes(renderInfo, this.nzRankDirection, compact);
     }
     return renderInfo;
   }
@@ -458,7 +471,10 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
    * @private
    */
   private mergeConfig(config: NzGraphLayoutConfig): NzLayoutSetting {
-    const graphMeta = config?.layout || {};
+    const { compact, ...graphMeta } = config?.layout ?? {};
+    if (compact) {
+      graphMeta.nodeSep ??= 20;
+    }
     const subSceneMeta = config?.subScene || {};
     const defaultNodeMeta = config?.defaultNode || {};
     const defaultCompoundNodeMeta = config?.defaultCompoundNode || {};

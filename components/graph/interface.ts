@@ -65,6 +65,7 @@ export interface NzGraphBaseLayout {
     nodeSep: number;
     rankSep: number;
     edgeSep: number;
+    compact?: boolean;
   };
   subScene: {
     paddingTop: number;

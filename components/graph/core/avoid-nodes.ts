@@ -5,6 +5,8 @@
 
 import type { NzGraphEdge, NzGraphGroupNode, NzRankDirection } from '../interface';
 
+const clearance = 8;
+
 interface Point {
   x: number;
   y: number;
@@ -58,9 +60,41 @@ type ParentEdges = Map<NzGraphEdge['baseEdgeList'][number], NzGraphEdge>;
 interface Port {
   point: Point;
   order: number;
+  edge: NzGraphEdge;
 }
 
-function placePorts(group: NzGraphGroupNode, direction: NzRankDirection, parents: ParentEdges): ParentEdges {
+// Project the intervening columns onto the cross axis and use the closest free gap.
+function freeLane(group: NzGraphGroupNode, axis: 'x' | 'y', start: number, end: number, preferred: number): number {
+  const cross = axis === 'x' ? 'y' : 'x';
+  const length = axis === 'x' ? 'width' : 'height';
+  const breadth = axis === 'x' ? 'height' : 'width';
+  const spans = group.nodes
+    .filter(
+      n =>
+        n.type !== 2 && n[axis] + n[length] / 2 > Math.min(start, end) && n[axis] - n[length] / 2 < Math.max(start, end)
+    )
+    .map(n => [n[cross] - n[breadth] / 2 - clearance, n[cross] + n[breadth] / 2 + clearance])
+    .sort(([a], [b]) => a - b);
+  let low = -Infinity;
+  let high = -Infinity;
+  for (const [a, b] of spans) {
+    if (a > high) {
+      if (high >= preferred) {
+        break;
+      }
+      low = a;
+    }
+    high = Math.max(high, b);
+  }
+  return preferred > low && preferred < high ? (preferred - low < high - preferred ? low : high) : preferred;
+}
+
+function placePorts(
+  group: NzGraphGroupNode,
+  direction: NzRankDirection,
+  parents: ParentEdges,
+  compact: boolean
+): ParentEdges {
   const horizontal = direction === 'LR' || direction === 'RL';
   const sign = direction === 'LR' || direction === 'TB' ? 1 : -1;
   const axis = horizontal ? 'x' : 'y';
@@ -97,11 +131,12 @@ function placePorts(group: NzGraphGroupNode, direction: NzRankDirection, parents
       bridge.x = port.x - group.x + group.coreBox.width / 2;
       bridge.y = port.y - group.y + group.height / 2 - group.paddingTop - group.labelHeight;
     }
-    from?.outgoing.push({ point: start, order: to?.node[cross] ?? end[cross] });
-    to?.incoming.push({ point: end, order: from?.node[cross] ?? start[cross] });
+    from?.outgoing.push({ edge, point: start, order: to?.node[cross] ?? end[cross] });
+    to?.incoming.push({ edge, point: end, order: from?.node[cross] ?? start[cross] });
     links.push({ edge, start, end });
   }
 
+  const bundles: Array<{ ports: Port[]; incoming: boolean }> = [];
   // Use the same order on both sides of a group boundary to avoid crossing adjacent edges.
   for (const { node, incoming, outgoing } of nodes.values()) {
     const label = horizontal && node.expanded ? node.labelHeight : 0;
@@ -111,7 +146,17 @@ function placePorts(group: NzGraphGroupNode, direction: NzRankDirection, parents
       if (!ports.length) {
         continue;
       }
-      const step = Math.min(16, Math.max(0, span - 6) / ports.length);
+      // Prefer fan-in when a link could join bundles at both ends.
+      const share =
+        compact &&
+        ports.length >= 3 &&
+        ports.every(
+          ({ edge }) => !edge.label && (ports === incoming || (nodes.get(String(edge.w))?.incoming.length ?? 0) < 3)
+        );
+      if (share) {
+        bundles.push({ ports, incoming: ports === incoming });
+      }
+      const step = share ? 0 : Math.min(16, Math.max(0, span - 6) / ports.length);
       ports
         .sort((a, b) => a.order - b.order)
         .forEach(({ point }, i) => {
@@ -129,15 +174,46 @@ function placePorts(group: NzGraphGroupNode, direction: NzRankDirection, parents
         ? [start, end]
         : [start, { ...start, [axis]: start[axis] + stub }, { ...end, [axis]: end[axis] - stub }, end];
   }
+  // Work from the branches towards the common port, reversing fan-out paths at the end.
+  bundles.sort((a, b) => a.ports[0].point[cross] - b.ports[0].point[cross]);
+  for (const [index, { ports, incoming }] of bundles.entries()) {
+    const flow = incoming ? sign : -sign;
+    const hub = ports[0].point;
+    const branches = ports.map(({ edge }) => edge.points[incoming ? 0 : edge.points.length - 1]);
+    const nearest = flow * Math.max(...branches.map(p => flow * p[axis]));
+    const gap = flow * (hub[axis] - nearest);
+    if (gap <= 0) {
+      continue;
+    }
+    const offset = (flow * Math.min(gap, 50) * (index + 1)) / (bundles.length + 1);
+    const lanes = new Map<number, number>();
+    const trunk = nearest + offset;
+    for (const [i, { edge, point }] of ports.entries()) {
+      const branch = branches[i];
+      const turn = branch[axis] + offset;
+      const points = [branch, { ...branch, [axis]: turn }];
+      if (turn !== trunk) {
+        let lane = lanes.get(turn);
+        if (lane === undefined) {
+          lane = freeLane(group, axis, turn, trunk, hub[cross]);
+          lanes.set(turn, lane);
+        }
+        points.push({ ...branch, [axis]: turn, [cross]: lane }, { ...branch, [axis]: trunk, [cross]: lane });
+      }
+      points.push({ ...point, [axis]: trunk }, point);
+      edge.points = incoming ? points : points.reverse();
+    }
+  }
   return inner;
 }
 
 export function avoidNodes(
   group: NzGraphGroupNode,
   direction: NzRankDirection = 'LR',
+  compact = false,
   parents: ParentEdges = new Map()
 ): void {
-  const inner = placePorts(group, direction, parents);
+  const inner = placePorts(group, direction, parents, compact);
   // Bridge nodes are invisible junctions. Each expanded group has its own coordinate system.
   const nodes = group.nodes.filter(node => node.type !== 2);
   const boxes = nodes.map(node => ({ x: node.x, y: node.y, w: node.width / 2, h: node.height / 2 }));
@@ -155,7 +231,6 @@ export function avoidNodes(
     );
   };
 
-  const clearance = 8;
   let corners: Point[] | undefined;
   for (const edge of group.edges) {
     const { points } = edge;
@@ -169,7 +244,7 @@ export function avoidNodes(
   }
   for (const node of nodes) {
     if (node.expanded) {
-      avoidNodes(node as NzGraphGroupNode, direction, inner);
+      avoidNodes(node as NzGraphGroupNode, direction, compact, inner);
     }
   }
 }

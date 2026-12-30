@@ -69,13 +69,15 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 
 | Method                | Description         | Type                                                                                                             |
 | --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `layout`              | graph layout config | `{ nodeSep: number; rankSep: number; edgeSep: number; }`                                                         |
+| `layout`              | graph layout config | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      |
 | `subScene`            | group node config   | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |
 | `defaultCompoundNode` | group node size     | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |
 | `defaultNode`         | default node size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
 | `defaultEdge`         | Edge settings       | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
 
 Set `defaultEdge.avoidNodes` to `true` to route edges around nodes and groups using straight segments. Ports follow the layout direction and are ordered by the positions of connected nodes. This overrides `type`. Disabled by default.
+
+Set `layout.compact` to `true` to wrap siblings of the same rank according to the viewport on each layout. Three or more unlabeled edges sharing an input or output can follow a common path. Compact mode enables straight-line obstacle avoidance and defaults `nodeSep` to 20. It is off by default.
 
 #### NzGraphDataDef
 

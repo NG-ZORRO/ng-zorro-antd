@@ -70,13 +70,15 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 
 | 属性                  | 说明            | 类型                                                                                                             |
 | --------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `layout`              | 布局参数        | `{ nodeSep: number; rankSep: number; edgeSep: number; }`                                                         |
+| `layout`              | 布局参数        | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      |
 | `subScene`            | group 节点      | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |
 | `defaultCompoundNode` | group 节点 size | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |
 | `defaultNode`         | 默认节点 size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
 | `defaultEdge`         | 连线设置        | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
 
 将 `defaultEdge.avoidNodes` 设为 `true` 后，连线会按布局方向进出节点，端口按对端位置排序，并用折线绕开节点和分组。开启时忽略 `type`。默认关闭。
+
+将 `layout.compact` 设为 `true` 后，每次布局会根据画布尺寸对同组同层节点分列或分行。三条及以上无标签连线汇入或发自同一节点时，可共用部分路径。紧凑模式自动启用折线避让，`nodeSep` 默认值为 20。紧凑模式默认关闭。
 
 #### NzGraphDataDef
 
