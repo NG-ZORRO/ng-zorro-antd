@@ -76,7 +76,7 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 | `defaultNode`         | 默认节点 size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
 | `defaultEdge`         | 连线设置        | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
 
-将 `defaultEdge.avoidNodes` 设为 `true` 后，连线会保持原有端点，用折线绕开节点和分组。开启时忽略 `type`，找不到绕行路径时保留原始路径点。默认关闭。
+将 `defaultEdge.avoidNodes` 设为 `true` 后，连线会按布局方向进出节点，端口按对端位置排序，并用折线绕开节点和分组。开启时忽略 `type`。默认关闭。
 
 #### NzGraphDataDef
 

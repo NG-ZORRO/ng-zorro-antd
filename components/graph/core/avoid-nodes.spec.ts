@@ -14,18 +14,73 @@ function group(nodes: Array<NzGraphNode | NzGraphGroupNode>, edges: NzGraphEdge[
   return { ...node(100, 0), type: 0, expanded: true, nodes, edges } as NzGraphGroupNode;
 }
 
-function edge(y: number): NzGraphEdge {
+function edge(y: number, v = 'a', w = 'b'): NzGraphEdge {
   return {
-    v: 'a',
-    w: 'b',
+    id: `${v}-${w}`,
+    v,
+    w,
+    weight: 1,
+    adjoiningEdge: null,
+    baseEdgeList: [{ v, w }],
     points: [
       { x: 20, y },
       { x: 180, y }
     ]
-  } as NzGraphEdge;
+  };
 }
 
 describe('graph edge routing', () => {
+  it('should order output ports by target position regardless of input order', () => {
+    const source = { ...node(0, 0), name: 1 };
+    const top = { ...node(100, -50), name: 'top' };
+    const bottom = { ...node(100, 50), name: 'bottom' };
+    const upper = edge(0, '1', 'top');
+    const lower = edge(0, '1', 'bottom');
+    avoidNodes(group([source, top, bottom], [lower, upper]));
+    expect(upper.points[0].y).toBeLessThan(lower.points[0].y);
+    expect(upper.points.map(point => point.x)).toEqual([20, 30, 70, 80]);
+    expect(upper.points.at(-1)).toEqual({ x: 80, y: -50 });
+  });
+
+  it('should connect a nested edge to the same port as its parent without turning back', () => {
+    const link = edge(0, 'child', 'target');
+    const bridge = edge(0, 'leaf', 'out');
+    bridge.baseEdgeList = link.baseEdgeList;
+    const child = group([{ ...node(30, 20), name: 'leaf' }], [bridge]);
+    Object.assign(child, {
+      name: 'child',
+      width: 100,
+      coreBox: { width: 100 },
+      height: 80,
+      paddingTop: 10,
+      labelHeight: 20
+    });
+    avoidNodes(group([child, { ...node(200, -60), name: 'target' }], [link]));
+    expect(link.points[0]).toEqual({ x: 150, y: 10 });
+    expect(bridge.points).toEqual([
+      { x: 50, y: 20 },
+      { x: 100, y: 20 }
+    ]);
+  });
+
+  it('should use the bottom input port for a bottom-to-top layout', () => {
+    const link = edge(0);
+    avoidNodes(
+      group(
+        [
+          { ...node(0, 100), name: 'a' },
+          { ...node(0, 0), name: 'b' }
+        ],
+        [link]
+      ),
+      'BT'
+    );
+    expect(link.points).toEqual([
+      { x: 0, y: 80 },
+      { x: 0, y: 20 }
+    ]);
+  });
+
   it('should route around a node and keep both endpoints on their original nodes', () => {
     const link = edge(0);
     const [start, end] = link.points;

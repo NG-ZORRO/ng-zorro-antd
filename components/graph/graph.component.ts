@@ -430,7 +430,7 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
       }
     });
     if (this.nzGraphLayoutConfig?.defaultEdge?.avoidNodes) {
-      avoidNodes(renderInfo);
+      avoidNodes(renderInfo, this.nzRankDirection);
     }
     return renderInfo;
   }

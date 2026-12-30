@@ -75,7 +75,7 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 | `defaultNode`         | default node size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
 | `defaultEdge`         | Edge settings       | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
 
-Set `defaultEdge.avoidNodes` to `true` to route edges around nodes and groups using straight segments. This overrides `type` and preserves the endpoints. If no route is found, the original points are used. Disabled by default.
+Set `defaultEdge.avoidNodes` to `true` to route edges around nodes and groups using straight segments. Ports follow the layout direction and are ordered by the positions of connected nodes. This overrides `type`. Disabled by default.
 
 #### NzGraphDataDef
 
