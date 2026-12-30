@@ -12,6 +12,7 @@ import {
   booleanAttribute,
   ChangeDetectorRef,
   Component,
+  computed,
   ContentChild,
   DestroyRef,
   ElementRef,
@@ -215,8 +216,6 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   /** public data for ngFor tr */
   public data: readonly T[] = [];
   public cdkVirtualScrollViewport?: CdkVirtualScrollViewport;
-  scrollX: string | null = null;
-  scrollY: string | null = null;
   theadTemplate: TemplateRef<NzSafeAny> | null = null;
   tfootTemplate: TemplateRef<NzSafeAny> | null = null;
   tfootFixed: NzTableSummaryFixedType | null = null;
@@ -227,11 +226,22 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   showPagination = true;
   private templateMode$ = new BehaviorSubject<boolean>(false);
   private hasMeasuredScrollBar = false;
+  private readonly scrollYSignal = signal<string | null>(null);
   private readonly verticalScrollBarWidthSignal = signal(0);
-  private readonly verticalScrollBarWidth$ = toObservable(this.verticalScrollBarWidthSignal);
+  private readonly effectiveVerticalScrollBarWidth$ = toObservable(
+    computed(() => (this.scrollYSignal() ? this.verticalScrollBarWidthSignal() : 0))
+  );
   @ContentChild(NzTableVirtualScrollDirective, { static: false })
   nzVirtualScrollDirective!: NzTableVirtualScrollDirective<T>;
   @ViewChild(NzTableInnerScrollComponent) nzTableInnerScrollComponent!: NzTableInnerScrollComponent<T>;
+
+  scrollX: string | null = null;
+  get scrollY(): string | null {
+    return this.scrollYSignal();
+  }
+  set scrollY(value: string | null) {
+    this.scrollYSignal.set(value);
+  }
 
   get verticalScrollBarWidth(): number {
     return this.verticalScrollBarWidthSignal();
@@ -382,13 +392,10 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
       // Use contentRect rather than getBoundingClientRect so ancestor CSS transforms
       // (e.g. a modal's open animation) do not skew the measured host width.
       this.nzResizeObserver.observe(this.elementRef).pipe(map(([entry]) => entry.contentRect.width)),
-      this.verticalScrollBarWidth$
+      this.effectiveVerticalScrollBarWidth$
     ])
       .pipe(
-        map(([width, verticalScrollBarWidth]) => {
-          const scrollBarWidth = this.scrollY ? verticalScrollBarWidth : 0;
-          return Math.floor(width - scrollBarWidth);
-        }),
+        map(([width, scrollBarWidth]) => Math.floor(width - scrollBarWidth)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(this.nzTableStyleService.hostWidth$);

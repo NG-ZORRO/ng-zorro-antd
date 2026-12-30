@@ -83,6 +83,24 @@ describe('nz-table scrollbar remount', () => {
       (secondFixture.nativeElement.querySelector('.ant-table-expanded-row-fixed') as HTMLElement).style.width
     ).toBe('585px');
 
+    // Disable scrollY without emitting another resize event
+    secondFixture.componentInstance.scroll.set({ x: '900px' });
+    secondFixture.detectChanges();
+    await secondFixture.whenStable();
+
+    expect(
+      (secondFixture.nativeElement.querySelector('.ant-table-expanded-row-fixed') as HTMLElement).style.width
+    ).toBe('600px');
+
+    // Re-enable scrollY without emitting another resize event
+    secondFixture.componentInstance.scroll.set({ x: '900px', y: '150px' });
+    secondFixture.detectChanges();
+    await secondFixture.whenStable();
+
+    expect(
+      (secondFixture.nativeElement.querySelector('.ant-table-expanded-row-fixed') as HTMLElement).style.width
+    ).toBe('585px');
+
     secondFixture.destroy();
   });
 });
