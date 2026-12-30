@@ -167,8 +167,8 @@ export class NzTableInnerScrollComponent<T> implements OnChanges, AfterViewInit 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    const { scrollX, scrollY, data } = changes;
-    if (scrollX || scrollY) {
+    const { scrollX, scrollY, data, verticalScrollBarWidth } = changes;
+    if (scrollX || scrollY || verticalScrollBarWidth) {
       const hasVerticalScrollBar = this.verticalScrollBarWidth !== 0;
       this.headerStyleMap = {
         overflowX: 'hidden',
