@@ -3,8 +3,8 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-let scrollbarVerticalSize: number;
-let scrollbarHorizontalSize: number;
+let scrollbarVerticalSize: number | undefined;
+let scrollbarHorizontalSize: number | undefined;
 
 // Measure scrollbar width for padding body during modal show/hide
 const scrollbarMeasure = {
@@ -19,9 +19,9 @@ export function measureScrollbar(direction: 'vertical' | 'horizontal' = 'vertica
     return 0;
   }
   const isVertical = direction === 'vertical';
-  if (isVertical && scrollbarVerticalSize) {
+  if (isVertical && scrollbarVerticalSize !== undefined) {
     return scrollbarVerticalSize;
-  } else if (!isVertical && scrollbarHorizontalSize) {
+  } else if (!isVertical && scrollbarHorizontalSize !== undefined) {
     return scrollbarHorizontalSize;
   }
   const scrollDiv = document.createElement('div');
