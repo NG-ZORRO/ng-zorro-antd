@@ -164,7 +164,8 @@ export class NzAvatarComponent implements OnChanges {
 
     const textEl = this.textEl.nativeElement;
     const childrenWidth = textEl.offsetWidth;
-    const avatarWidth = this.el.getBoundingClientRect?.().width ?? 0;
+    // `offsetWidth` ignores CSS transforms, e.g. the zoom animation of an opening modal
+    const avatarWidth = this.el.offsetWidth;
     const offset = this.nzGap * 2 < avatarWidth ? this.nzGap * 2 : 8;
     const scale = avatarWidth - offset < childrenWidth ? (avatarWidth - offset) / childrenWidth : 1;
 
