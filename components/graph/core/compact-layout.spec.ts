@@ -22,6 +22,27 @@ function graph(rankDirection: NzRankDirection, fanOut = false): NzGraphGroupNode
 
 describe('compact graph layout', () => {
   for (const direction of ['LR', 'RL', 'TB', 'BT'] as const) {
+    it(`should reclaim bridge space without clipping a nested node in ${direction}`, () => {
+      const nodes = Array.from({ length: 9 }, (_, i) => ({ id: String(i), width: 60, height: 40 }));
+      const edges = nodes.slice(1).map(({ id }) => ({ v: id, w: '0' }));
+      const root = buildGraph(
+        { nodes, edges, compound: { target: ['0'] } },
+        { rankDirection: direction, expanded: ['target'] }
+      ) as NzGraphGroupNode;
+      const target = root.nodes.find(n => n.name === 'target') as NzGraphGroupNode;
+      const leaf = target.nodes.find(n => n.name === '0')!;
+      compactLayout(root, direction, { width: 600, height: 400 }, spacing);
+      avoidNodes(root, direction, true);
+      if (direction === 'LR' || direction === 'RL') {
+        expect(target.height).toBe(leaf.height + target.labelHeight + target.paddingTop + target.paddingBottom);
+        expect(leaf.y).toBe(leaf.height / 2);
+      } else {
+        expect(target.width).toBe(leaf.width + target.paddingLeft + target.paddingRight);
+        expect(leaf.x).toBe(leaf.width / 2);
+      }
+      expect(target.edges).toHaveLength(edges.length);
+    });
+
     it(`should wrap siblings within their parent and route to the common input in ${direction}`, () => {
       const root = graph(direction);
       const group = root.nodes[0] as NzGraphGroupNode;

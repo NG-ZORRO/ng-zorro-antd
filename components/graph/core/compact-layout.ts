@@ -24,6 +24,8 @@ export function compactLayout(
 
   const aspect = viewport[length] / viewport[breadth];
 
+  const bridged = new Map<NzGraphGroupNode, NzGraphGroupNode['nodes']>();
+
   function pack(group: NzGraphGroupNode): boolean {
     const nodes = group.nodes.filter(node => node.type !== 2);
     const positions = new Map(nodes.map(node => [String(node.name), node[axis]]));
@@ -48,6 +50,9 @@ export function compactLayout(
       ranks.set(node[axis], rank);
     }
     const largest = Math.max(...Array.from(ranks.values(), rank => rank.length));
+    if (nodes.length && nodes.length < group.nodes.length) {
+      bridged.set(group, nodes);
+    }
     if (!resized && largest < 3) {
       return false;
     }
@@ -110,4 +115,18 @@ export function compactLayout(
     return true;
   }
   pack(root);
+
+  // Dagre reserves space for separate bridge ports. Trim after packing so sibling centers stay put.
+  for (const [group, nodes] of bridged) {
+    const start = Math.min(...nodes.map(node => node[cross] - node[breadth] / 2));
+    const end = Math.max(...nodes.map(node => node[cross] + node[breadth] / 2));
+    const excess = group.coreBox[breadth] - (horizontal ? group.labelHeight : 0) - (end - start);
+    if (excess > 0) {
+      group.coreBox[breadth] -= excess;
+      group[breadth] -= excess;
+      for (const node of nodes) {
+        node[cross] -= start;
+      }
+    }
+  }
 }
