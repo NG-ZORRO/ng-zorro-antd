@@ -199,6 +199,45 @@ describe('dropdown', () => {
     expect(overlayContainerElement.querySelector('.ant-dropdown')).toBeNull();
   });
 
+  it('should be able to close after an open submenu is destroyed', async () => {
+    const fixture = TestBed.createComponent(NzTestDropdownDestroySubmenuComponent);
+    fixture.detectChanges();
+    const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
+
+    dispatchFakeEvent(dropdownElement, 'click');
+    await stabilize(fixture, 1000);
+    dispatchFakeEvent(overlayContainerElement.querySelector('.first-submenu > div')!, 'mouseenter');
+    await stabilize(fixture, 1000);
+
+    /** clicking the item destroys its submenu, the dropdown stays open **/
+    dispatchFakeEvent(overlayContainerElement.querySelector('.sub-menu-item')!, 'click');
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.querySelector('.sub-menu-item')).toBeNull();
+    expect(overlayContainerElement.querySelector('.ant-dropdown')).not.toBeNull();
+
+    dispatchKeyboardEvent(document.body, 'keydown', ESCAPE);
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.querySelector('.ant-dropdown')).toBeNull();
+  });
+
+  it('should stay open if a closed submenu is destroyed while another one is open', async () => {
+    const fixture = TestBed.createComponent(NzTestDropdownDestroySubmenuComponent);
+    fixture.componentInstance.trigger.set('hover');
+    fixture.detectChanges();
+    const dropdownElement = fixture.debugElement.query(By.directive(NzDropdownDirective)).nativeElement;
+
+    dispatchFakeEvent(dropdownElement, 'mouseenter');
+    await stabilize(fixture, 1000);
+    dispatchFakeEvent(overlayContainerElement.querySelector('.second-submenu > div')!, 'mouseenter');
+    dispatchFakeEvent(dropdownElement, 'mouseleave');
+    await stabilize(fixture, 1000);
+
+    fixture.componentInstance.showFirst.set(false);
+    await stabilize(fixture, 1000);
+    expect(overlayContainerElement.querySelector('.first-submenu')).toBeNull();
+    expect(overlayContainerElement.querySelector('.ant-dropdown')).not.toBeNull();
+  });
+
   it('should render dropdown title content class for menu items and submenu titles', async () => {
     const fixture = TestBed.createComponent(NzTestDropdownTitleContentComponent);
     fixture.detectChanges();
@@ -349,6 +388,33 @@ export class NzTestDropdownArrowComponent {
   `
 })
 export class NzTestDropdownSubmenuComponent {}
+
+@Component({
+  imports: [NzDropdownModule, NzMenuModule],
+  template: `
+    <a nz-dropdown [nzDropdownMenu]="menu" [nzTrigger]="trigger()" [nzClickHide]="false">Trigger</a>
+    <nz-dropdown-menu #menu="nzDropdownMenu">
+      <ul nz-menu>
+        @if (showFirst()) {
+          <li nz-submenu nzTitle="First" class="first-submenu">
+            <ul>
+              <li nz-menu-item class="sub-menu-item" (click)="showFirst.set(false)">Next step</li>
+            </ul>
+          </li>
+        }
+        <li nz-submenu nzTitle="Second" class="second-submenu">
+          <ul>
+            <li nz-menu-item>Sub menu item</li>
+          </ul>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
+  `
+})
+export class NzTestDropdownDestroySubmenuComponent {
+  readonly trigger = signal<'click' | 'hover'>('click');
+  readonly showFirst = signal(true);
+}
 
 @Component({
   imports: [NzDropdownModule, NzMenuModule],

@@ -3,7 +3,7 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, Subject, combineLatest, merge } from 'rxjs';
 import { auditTime, distinctUntilChanged, filter, map, mergeMap } from 'rxjs/operators';
@@ -68,13 +68,20 @@ export class NzSubmenuService {
       map(([isChildSubMenuOpen, isCurrentSubmenuOpen]) => isChildSubMenuOpen || isCurrentSubmenuOpen),
       auditTime(150)
     );
+    /** parent submenu's or menu's child submenu open status **/
+    const hostChildSubMenuOpen$ = this.nzHostSubmenuService
+      ? this.nzHostSubmenuService.isChildSubMenuOpen$
+      : this.nzMenuService.isChildSubMenuOpen$;
+    let isOpen = false;
     isSubMenuOpenWithDebounce$.pipe(distinctUntilChanged(), takeUntilDestroyed()).subscribe(data => {
       this.setOpenStateWithoutDebounce(data);
-      if (this.nzHostSubmenuService) {
-        /** set parent submenu's child submenu open status **/
-        this.nzHostSubmenuService.isChildSubMenuOpen$.next(data);
-      } else {
-        this.nzMenuService.isChildSubMenuOpen$.next(data);
+      isOpen = data;
+      hostChildSubMenuOpen$.next(data);
+    });
+    /** a submenu destroyed while open can no longer report that it is closed **/
+    inject(DestroyRef).onDestroy(() => {
+      if (isOpen) {
+        hostChildSubMenuOpen$.next(false);
       }
     });
   }
