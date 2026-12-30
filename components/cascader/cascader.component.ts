@@ -1198,7 +1198,7 @@ export class NzCascaderComponent
     this.cdr.markForCheck();
   }
 
-  private scrollToActivatedOptions(): void {
+  private scrollToActivatedOptions(block: ScrollLogicalPosition = 'start'): void {
     // The `scrollIntoView` is a native DOM API, which doesn't require Angular to run
     // a change detection when a promise microtask is resolved.
     this.ngZone.runOutsideAngular(() => {
@@ -1208,10 +1208,19 @@ export class NzCascaderComponent
           .toArray()
           .filter(e => e.activated)
           .forEach(e => {
-            e.nativeElement.scrollIntoView({ block: 'start', inline: 'nearest' });
+            e.nativeElement.scrollIntoView({ block, inline: 'nearest' });
           });
       });
     });
+  }
+
+  private keepActivatedOptionsInView(): void {
+    // With the `hover` trigger, scrolling moves another option under a resting pointer.
+    // That option would then be activated, and the keyboard position would be lost.
+    if (this.nzExpandTrigger === 'hover' && this.menu?.nativeElement.matches(':hover')) {
+      return;
+    }
+    this.scrollToActivatedOptions('nearest');
   }
 
   private setupChangeListener(): void {
@@ -1303,6 +1312,9 @@ export class NzCascaderComponent
             case BACKSPACE:
               this.prevColumn();
               break;
+          }
+          if (keyCode !== ENTER && keyCode !== ESCAPE) {
+            this.keepActivatedOptionsInView();
           }
           // `@HostListener`s run `markForCheck()` internally before calling the actual handler so
           // we call `markForCheck()` to be backwards-compatible.

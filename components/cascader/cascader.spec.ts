@@ -33,6 +33,7 @@ import {
   signal,
   TemplateRef,
   ViewChild,
+  ViewEncapsulation,
   type WritableSignal
 } from '@angular/core';
 import { ComponentFixture, TestBed, inject as testingInject } from '@angular/core/testing';
@@ -2101,6 +2102,76 @@ describe('cascader', () => {
     });
   });
 
+  describe('keyboard scrolling', () => {
+    let fixture: ComponentFixture<NzTestCascaderKeyboardScrollComponent>;
+    let cascaderElement: HTMLElement;
+
+    async function press(keyCode: number, times: number = 1): Promise<void> {
+      for (let i = 0; i < times; i++) {
+        dispatchKeyboardEvent(cascaderElement, 'keydown', keyCode);
+        await fixture.whenStable();
+      }
+    }
+
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(NzTestCascaderKeyboardScrollComponent);
+      cascaderElement = fixture.debugElement.query(By.directive(NzCascaderComponent)).nativeElement;
+      await fixture.whenStable();
+      fixture.componentInstance.cascader.setMenuOpen(true);
+      await fixture.whenStable();
+    });
+
+    it('should scroll only when the activated option is out of view', async () => {
+      const column = getAllColumns()[0];
+
+      // Five options are visible at a time
+      await press(DOWN_ARROW, 5);
+      expect(column.scrollTop).toBe(0);
+
+      await press(DOWN_ARROW);
+      expect(getItemAtColumnAndRow(1, 6)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(20);
+
+      await press(UP_ARROW, 4);
+      expect(column.scrollTop).toBe(20);
+
+      await press(UP_ARROW);
+      expect(getItemAtColumnAndRow(1, 1)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(0);
+    });
+
+    it('should scroll to the activated option when moving between columns', async () => {
+      await press(DOWN_ARROW);
+      await press(RIGHT_ARROW);
+
+      // The first enabled child is the eighth one
+      expect(getItemAtColumnAndRow(2, 8)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(getAllColumns()[1].scrollTop).toBe(60);
+
+      getAllColumns()[0].scrollTop = 200;
+      await press(LEFT_ARROW);
+      expect(getItemAtColumnAndRow(1, 1)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(getAllColumns()[0].scrollTop).toBe(0);
+    });
+
+    it('should not scroll under the pointer when the expand trigger is hover', async () => {
+      const column = getAllColumns()[0];
+      const hoverSpy = vi.spyOn(overlayContainerElement.querySelector('.ant-cascader-menus')!, 'matches');
+      fixture.componentInstance.nzExpandTrigger.set('hover');
+      await fixture.whenStable();
+
+      hoverSpy.mockReturnValue(true);
+      await press(DOWN_ARROW, 6);
+      expect(getItemAtColumnAndRow(1, 6)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(0);
+
+      hoverSpy.mockReturnValue(false);
+      await press(DOWN_ARROW);
+      expect(getItemAtColumnAndRow(1, 7)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(40);
+    });
+  });
+
   describe('load data lazily', () => {
     let fixture: ComponentFixture<NzDemoCascaderLoadDataComponent>;
     let cascader: DebugElement;
@@ -2928,4 +2999,40 @@ export class NzDemoCascaderPopupRenderComponent {
   @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
   nzOptions: NzSafeAny[] = options1();
   values: string[] | null = null;
+}
+
+@Component({
+  imports: [NzCascaderModule],
+  template: `
+    <nz-cascader
+      [nzOptions]="nzOptions"
+      [nzExpandTrigger]="nzExpandTrigger()"
+      nzColumnClassName="keyboard-scroll-column"
+    />
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    .keyboard-scroll-column {
+      height: 100px;
+      overflow: auto;
+    }
+
+    .keyboard-scroll-column .ant-cascader-menu-item {
+      height: 20px;
+    }
+  `
+})
+export class NzTestCascaderKeyboardScrollComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+  readonly nzExpandTrigger = signal<NzCascaderExpandTrigger>('click');
+  nzOptions: NzCascaderOption[] = Array.from({ length: 20 }, (_, i) => ({
+    value: `${i}`,
+    label: `Option ${i}`,
+    children: Array.from({ length: 20 }, (_, j) => ({
+      value: `${i}-${j}`,
+      label: `Option ${i}-${j}`,
+      disabled: j < 7,
+      isLeaf: true
+    }))
+  }));
 }
