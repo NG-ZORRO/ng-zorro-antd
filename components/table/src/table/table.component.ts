@@ -94,7 +94,7 @@ const NZ_CONFIG_MODULE_NAME: NzConfigKey = 'table';
             [theadTemplate]="theadTemplate"
             [tfootTemplate]="tfootTemplate"
             [tfootFixed]="tfootFixed"
-            [verticalScrollBarWidth]="verticalScrollBarWidth()"
+            [verticalScrollBarWidth]="verticalScrollBarWidth"
             [virtualTemplate]="nzVirtualScrollDirective ? nzVirtualScrollDirective.templateRef : null"
             [virtualItemSize]="nzVirtualItemSize"
             [virtualMaxBufferPx]="nzVirtualMaxBufferPx"
@@ -227,11 +227,18 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   showPagination = true;
   private templateMode$ = new BehaviorSubject<boolean>(false);
   private hasMeasuredScrollBar = false;
-  protected readonly verticalScrollBarWidth = signal(0);
-  private readonly verticalScrollBarWidth$ = toObservable(this.verticalScrollBarWidth);
+  private readonly verticalScrollBarWidthSignal = signal(0);
+  private readonly verticalScrollBarWidth$ = toObservable(this.verticalScrollBarWidthSignal);
   @ContentChild(NzTableVirtualScrollDirective, { static: false })
   nzVirtualScrollDirective!: NzTableVirtualScrollDirective<T>;
   @ViewChild(NzTableInnerScrollComponent) nzTableInnerScrollComponent!: NzTableInnerScrollComponent<T>;
+
+  get verticalScrollBarWidth(): number {
+    return this.verticalScrollBarWidthSignal();
+  }
+  set verticalScrollBarWidth(value: number) {
+    this.verticalScrollBarWidthSignal.set(value);
+  }
   onPageSizeChange(size: number): void {
     this.nzTableDataService.updatePageSize(size);
   }
@@ -406,7 +413,7 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     // force a synchronous style flush before sibling host bindings are applied.
     afterNextRender(
       () => {
-        this.verticalScrollBarWidth.set(measureScrollbar('vertical'));
+        this.verticalScrollBarWidthSignal.set(measureScrollbar('vertical'));
       },
       { injector: this.injector }
     );
