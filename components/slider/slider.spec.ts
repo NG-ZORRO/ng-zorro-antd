@@ -1048,9 +1048,18 @@ describe('slider', () => {
       expect(press(RIGHT_ARROW, RIGHT_ARROW)).toBe(2);
       expect(press(LEFT_ARROW)).toBe(1);
 
-      // The up and down arrows are only reversed.
-      expect(press(DOWN_ARROW, DOWN_ARROW)).toBe(3);
+      // The up and down arrows are neither reversed nor mirrored.
       expect(press(UP_ARROW)).toBe(2);
+      expect(press(DOWN_ARROW)).toBe(1);
+    });
+
+    it('should reverse every arrow of a reversed vertical slider', () => {
+      fixture.componentInstance.vertical.set(true);
+      fixture.componentInstance.reverse.set(true);
+      fixture.detectChanges();
+
+      expect(press(DOWN_ARROW, LEFT_ARROW)).toBe(2);
+      expect(press(UP_ARROW, RIGHT_ARROW)).toBe(0);
     });
   });
 

@@ -233,10 +233,12 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
 
     e.preventDefault();
 
-    // Only the left and right arrows of a horizontal slider follow the text direction.
     const isHorizontalArrow = code === LEFT_ARROW || code === RIGHT_ARROW;
-    const isMirrored = isHorizontalArrow && !this.nzVertical && this.dir() === 'rtl';
-    const step = (isDecrease ? -this.nzStep : this.nzStep) * (this.nzReverse ? -1 : 1) * (isMirrored ? -1 : 1);
+    const isHorizontalRtl = !this.nzVertical && this.dir() === 'rtl';
+    // On a horizontal slider in RTL, the left and right arrows are mirrored (which cancels out `nzReverse`),
+    // while up always increases and down always decreases the value.
+    const isReversed = isHorizontalArrow ? this.nzReverse !== isHorizontalRtl : this.nzReverse && !isHorizontalRtl;
+    const step = (isDecrease ? -this.nzStep : this.nzStep) * (isReversed ? -1 : 1);
     const newVal = this.nzRange
       ? (this.value as number[])[this.activeValueIndex!] + step
       : (this.value as number) + step;
