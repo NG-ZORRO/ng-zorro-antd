@@ -10,7 +10,7 @@ import { By } from '@angular/platform-browser';
 
 import { provideNzNoAnimation } from 'ng-zorro-antd/core/animation';
 import { NzFormModule } from 'ng-zorro-antd/form/form.module';
-import { az_AZ, en_US, NzI18nService } from 'ng-zorro-antd/i18n';
+import { en_US, NzI18nService } from 'ng-zorro-antd/i18n';
 
 import { NzFormLabelComponent } from './form-label.component';
 import { NzRequiredMark } from './types';
@@ -99,13 +99,12 @@ describe('form-label', () => {
     let fixture: ComponentFixture<NzTestFormLabelRequiredMarkComponent>;
     let testComponent: NzTestFormLabelRequiredMarkComponent;
     let labels: DebugElement[];
-    let i18nService: NzI18nService;
+    const optionalText = 'Custom optional label';
 
     beforeEach(() => {
       fixture = TestBed.createComponent(NzTestFormLabelRequiredMarkComponent);
       testComponent = fixture.componentInstance;
-      i18nService = TestBed.inject(NzI18nService);
-      i18nService.setLocale(en_US);
+      TestBed.inject(NzI18nService).setLocale({ ...en_US, Form: { optional: optionalText } });
       fixture.detectChanges();
       labels = fixture.debugElement.queryAll(By.directive(NzFormLabelComponent));
     });
@@ -152,7 +151,7 @@ describe('form-label', () => {
       expect(optionalLabel?.nativeElement.querySelector('label').classList).not.toContain('ant-form-item-required');
     });
 
-    it('should show optional text when nzRequiredMark is "optional" and field is not required', () => {
+    it('should show the configured optional text only for non-required fields when nzRequiredMark is "optional"', () => {
       testComponent.requiredMark.set('optional');
       fixture.detectChanges();
 
@@ -165,18 +164,7 @@ describe('form-label', () => {
       // Optional label should show (optional) text
       expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional')).toBeTruthy();
       expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional').textContent?.trim()).toBe(
-        '(optional)'
-      );
-    });
-
-    it('should show the optional label in Azerbaijani', () => {
-      i18nService.setLocale(az_AZ);
-      testComponent.requiredMark.set('optional');
-      fixture.detectChanges();
-
-      const optionalLabel = labels.find(l => l.nativeElement.classList.contains('optional-label'));
-      expect(optionalLabel?.nativeElement.querySelector('.ant-form-item-optional')?.textContent?.trim()).toBe(
-        '(istəyə bağlı)'
+        optionalText
       );
     });
 
