@@ -328,7 +328,10 @@ export class NzDrawerComponent<T extends {} = NzSafeAny, R = NzSafeAny, D extend
     this.subscribeToNavigation();
     this.updateOverlayStyle();
     this.updateBodyOverflow();
-    this.templateContext = { $implicit: this.nzData || this.nzContentParams, drawerRef: this as NzDrawerRef<R> };
+    this.templateContext = {
+      $implicit: this.nzData === undefined ? this.nzContentParams : this.nzData,
+      drawerRef: this as NzDrawerRef<R>
+    };
     this.cdr.detectChanges();
   }
 
