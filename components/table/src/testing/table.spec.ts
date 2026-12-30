@@ -14,10 +14,11 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { asyncScheduler, take } from 'rxjs';
+import { asyncScheduler, Subject, take } from 'rxjs';
 
 import { vi } from 'vitest';
 
+import { NzResizeObserver } from 'ng-zorro-antd/cdk/resize-observer';
 import { sleep, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { NzI18nService } from 'ng-zorro-antd/i18n';
 import en_US from 'ng-zorro-antd/i18n/languages/en_US';
@@ -73,6 +74,27 @@ describe('nz-table', () => {
       fixture.componentInstance.verticalScrollBarWidth.set(15);
       fixture.detectChanges();
       expect(header.style.overflowY).toBe('scroll');
+    });
+
+    it('should measure hostWidth from contentRect rather than getBoundingClientRect', () => {
+      const resizeEntries$ = new Subject<ResizeObserverEntry[]>();
+      TestBed.configureTestingModule({
+        providers: [{ provide: NzResizeObserver, useValue: { observe: () => resizeEntries$ } }]
+      });
+
+      const fixture = TestBed.createComponent(NzTestTableEmptyScrollComponent);
+      fixture.detectChanges();
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('nz-table');
+      vi.spyOn(tableEl, 'getBoundingClientRect').mockReturnValue({ width: 130 } as DOMRect);
+
+      resizeEntries$.next([
+        { target: tableEl, contentRect: { width: 652 } as DOMRectReadOnly } as unknown as ResizeObserverEntry
+      ]);
+      fixture.detectChanges();
+
+      const expandedRowFixed: HTMLElement = fixture.nativeElement.querySelector('.ant-table-expanded-row-fixed');
+      expect(expandedRowFixed.style.width).toBe('652px');
     });
   });
   describe('basic nz-table', () => {
@@ -771,6 +793,21 @@ class NzTestTableFilterQueryComponent {
     this.filters.set(this.data.map(value => ({ text: value, value, byDefault: value === selected })));
   }
 }
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <nz-table [nzData]="[]" [nzScroll]="{ x: '1100px' }">
+      <thead>
+        <tr>
+          <th>Name</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </nz-table>
+  `
+})
+class NzTestTableEmptyScrollComponent {}
 
 @Component({
   imports: [NzTableModule],

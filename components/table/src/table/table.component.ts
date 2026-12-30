@@ -372,7 +372,9 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
 
   ngAfterViewInit(): void {
     combineLatest([
-      this.nzResizeObserver.observe(this.elementRef).pipe(map(([entry]) => entry.target.getBoundingClientRect().width)),
+      // Use contentRect rather than getBoundingClientRect so ancestor CSS transforms
+      // (e.g. a modal's open animation) do not skew the measured host width.
+      this.nzResizeObserver.observe(this.elementRef).pipe(map(([entry]) => entry.contentRect.width)),
       this.verticalScrollBarWidth$
     ])
       .pipe(
