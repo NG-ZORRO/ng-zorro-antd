@@ -65,6 +65,7 @@ export interface NzGraphBaseLayout {
     nodeSep: number;
     rankSep: number;
     edgeSep: number;
+    compact?: boolean;
   };
   subScene: {
     paddingTop: number;
@@ -86,6 +87,7 @@ export interface NzGraphBaseLayout {
   };
   defaultEdge: {
     type: NzGraphEdgeType | string; // Need to support extensions
+    avoidNodes?: boolean;
   };
 }
 
