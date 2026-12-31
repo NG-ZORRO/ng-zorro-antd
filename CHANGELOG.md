@@ -1,3 +1,43 @@
+## [22.3.0](https://github.com/NG-ZORRO/ng-zorro-antd/compare/22.2.1...22.3.0) (2026-12-31)
+
+### Features
+
+- **graph:** route edges around nodes with `defaultEdge.avoidNodes` and wrap nodes of the same rank to fit the viewport with `layout.compact` ([#10134](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10134)) ([928ee00](https://github.com/NG-ZORRO/ng-zorro-antd/commit/928ee00a56376da53b0f60b3cdc2a6ecb009838a))
+- **menu,dropdown:** set selected items in menus and dropdown menus with `nzSelectedKeys` and `nzKey` ([#10076](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10076)) ([19e1326](https://github.com/NG-ZORRO/ng-zorro-antd/commit/19e1326c3d823c541cb67cd7700343c099cfc6d3))
+
+### Bug Fixes
+
+- **anchor:** keep the active link in sync with the scroll position ([#10085](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10085)) ([aefd0e7](https://github.com/NG-ZORRO/ng-zorro-antd/commit/aefd0e7907b4b3a4f27cd2e1402f5d09cc49e731))
+- **avatar:** size text correctly when an ancestor has a CSS transform ([#10124](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10124)) ([82b0179](https://github.com/NG-ZORRO/ng-zorro-antd/commit/82b01794dd777740733c8bd36a9c5b9b2c8500d9))
+- **calendar:** refresh calendar labels when the date adapter locale changes ([#10081](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10081)) ([fbcd0b3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fbcd0b382c20a331d828f626944d47a297335dc9))
+- **cascader:** ignore outdated lazy-loading results after the selection changes ([#10108](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10108)) ([6e6a9a0](https://github.com/NG-ZORRO/ng-zorro-antd/commit/6e6a9a0b216491fd85086a3c13626093a8e5e2fc))
+- **cascader:** keep the active option in view during keyboard navigation ([#10129](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10129)) ([a20d91e](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a20d91ee7b3f5f2ff1d038e1cc763453671890a5)), closes [#7335](https://github.com/NG-ZORRO/ng-zorro-antd/issues/7335)
+- **date-picker:** align range picker panels and time columns in RTL mode ([#10125](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10125)) ([012a639](https://github.com/NG-ZORRO/ng-zorro-antd/commit/012a639caf8cf3e06eb82099a76c4f9d9d8ecb0a))
+- **drawer:** preserve `nzData` values such as `false`, `0`, an empty string and `null` in drawer templates ([#10118](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10118)) ([6f7c433](https://github.com/NG-ZORRO/ng-zorro-antd/commit/6f7c4336b2ec266f7b418fbd2e41623b2eb56575))
+- **i18n:** add missing translations and improve wording in `pt_BR` ([#10132](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10132)) ([e9050ae](https://github.com/NG-ZORRO/ng-zorro-antd/commit/e9050ae09e0bd02711e7bceb5b1aa371d9d58574))
+- **i18n:** add missing translations to `fr_FR` ([#10104](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10104)) ([89c9c74](https://github.com/NG-ZORRO/ng-zorro-antd/commit/89c9c74a7971456c30cd7f235f3b9792ff854ca5))
+- **i18n:** add missing translations to `vi_VN` ([#10102](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10102)) ([03fb1d3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/03fb1d35fe9a6ec1956cde9d6274a310aeb445aa))
+- **i18n:** correct translations in `hi_IN` ([#10089](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10089)) ([5698904](https://github.com/NG-ZORRO/ng-zorro-antd/commit/56989041a5b21d7bdb220a4dd9a5d926ae6e3823))
+- **i18n:** correct previous page labels in `mn_MN` ([#10113](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10113)) ([4528be8](https://github.com/NG-ZORRO/ng-zorro-antd/commit/4528be86cddfcf7e14102d60e06e443d74e631c7))
+- **i18n:** correct the optional field label in `az_AZ` forms ([#10115](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10115)) ([ec84367](https://github.com/NG-ZORRO/ng-zorro-antd/commit/ec8436762f799474c6953c9a0deb71ee27b91aff))
+- **i18n:** correct wording and spelling in `ar_EG` ([#10111](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10111)) ([e433cf9](https://github.com/NG-ZORRO/ng-zorro-antd/commit/e433cf99a813ba69840795fa4f41845d98135459))
+- **menu:** apply the dropdown title styles to menu items and submenus inside dropdowns ([#10098](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10098)) ([d2cd8b3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d2cd8b34ff25d627237992c4026ebce886f7af0a)), closes [#10097](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10097)
+- **rate:** respect RTL direction when changing a rating with the arrow keys ([#10117](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10117)) ([fa1690a](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fa1690a010a3887a57f15ff8ebdd53b308578318))
+- **schematics:** respect Angular CLI 22.3 component defaults when generating `side-menu` and `topnav` layouts ([#10073](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10073)) ([fc490cf](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fc490cf46f865c97f13d3ea685009094b83676d6))
+- **select:** prevent search text from being clipped when using custom fonts ([#10095](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10095)) ([0546d3d](https://github.com/NG-ZORRO/ng-zorro-antd/commit/0546d3df3f28926b60b4a67f71e70b0c208c14b5)), closes [#9547](https://github.com/NG-ZORRO/ng-zorro-antd/issues/9547)
+- **slider:** keep the value emitted by `nzOnAfterChange` within the current bounds when dragging ends ([#10075](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10075)) ([8483a3b](https://github.com/NG-ZORRO/ng-zorro-antd/commit/8483a3b41568836ba5793617040de4c0988fbfed))
+- **slider:** select the exact mark value when clicking its label ([#10133](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10133)) ([d99df4e](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d99df4e88c33955078acadcd7ef88f7e4a584d31)), closes [#8526](https://github.com/NG-ZORRO/ng-zorro-antd/issues/8526)
+- **table:** hide the right shadow when fractional scroll offsets reach the end of the table ([#10126](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10126)) ([a5b9046](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a5b9046ed162d203835740687ee08be5f845e108)), closes [#6588](https://github.com/NG-ZORRO/ng-zorro-antd/issues/6588)
+- **table:** defer scrollbar measurement to keep expanded rows aligned ([#10127](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10127)) ([cfed857](https://github.com/NG-ZORRO/ng-zorro-antd/commit/cfed8578edf5a49eee9a2e983749940f513e2485))
+- **table:** prevent `nzQueryParams` from emitting stale filter or sort values ([#10093](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10093)) ([7abeeb0](https://github.com/NG-ZORRO/ng-zorro-antd/commit/7abeeb078f89736604b3ebfc3a422590b59f43b4)), closes [#10080](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10080)
+- **tooltip:** hide the tooltip when its trigger scrolls out of view ([#10096](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10096)) ([caa752c](https://github.com/NG-ZORRO/ng-zorro-antd/commit/caa752c170621b2f437e5447bd15affe6a2e778d))
+- **tree:** emit only checked keys when `nzCheckStrictly` is enabled ([#10014](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10014)) ([01d9ee4](https://github.com/NG-ZORRO/ng-zorro-antd/commit/01d9ee4500cc3870b76c3530243947c072d6cc11)), closes [#8601](https://github.com/NG-ZORRO/ng-zorro-antd/issues/8601)
+- **upload:** continue uploading when a removal request is rejected ([#10105](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10105)) ([d0f72c8](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d0f72c840cd31b2643f6ad997601a649fd3e8e20))
+
+### Performance Improvements
+
+- **select:** avoid copying the option list for every selected value when updating a selection ([#10028](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10028)) ([a13e04c](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a13e04c858983e204a7817651984964aad58a9a4))
+
 ## [22.2.1](https://github.com/NG-ZORRO/ng-zorro-antd/compare/22.2.0...22.2.1) (2026-11-19)
 
 ### Bug Fixes

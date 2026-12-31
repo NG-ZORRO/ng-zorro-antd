@@ -16,6 +16,48 @@ tag: '{{version}}'
 
 ---
 
+## 22.3.0
+
+`2026-12-31`
+
+### Features
+
+- **graph:** 支持通过 `defaultEdge.avoidNodes` 让连线避开节点，通过 `layout.compact` 按可用空间紧凑排列同层节点 ([#10134](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10134)) ([928ee00](https://github.com/NG-ZORRO/ng-zorro-antd/commit/928ee00a56376da53b0f60b3cdc2a6ecb009838a))
+- **menu,dropdown:** 支持通过 `nzSelectedKeys` 和 `nzKey` 设置菜单和下拉菜单的选中项 ([#10076](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10076)) ([19e1326](https://github.com/NG-ZORRO/ng-zorro-antd/commit/19e1326c3d823c541cb67cd7700343c099cfc6d3))
+
+### Bug Fixes
+
+- **anchor:** 滚动后正确更新当前高亮的锚点链接 ([#10085](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10085)) ([aefd0e7](https://github.com/NG-ZORRO/ng-zorro-antd/commit/aefd0e7907b4b3a4f27cd2e1402f5d09cc49e731))
+- **avatar:** 修复祖先元素的 CSS 变换导致头像文字缩放异常的问题 ([#10124](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10124)) ([82b0179](https://github.com/NG-ZORRO/ng-zorro-antd/commit/82b01794dd777740733c8bd36a9c5b9b2c8500d9))
+- **calendar:** 日期适配器的语言环境变化时同步更新日历文案 ([#10081](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10081)) ([fbcd0b3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fbcd0b382c20a331d828f626944d47a297335dc9))
+- **cascader:** 选项变化后忽略之前请求返回的懒加载结果 ([#10108](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10108)) ([6e6a9a0](https://github.com/NG-ZORRO/ng-zorro-antd/commit/6e6a9a0b216491fd85086a3c13626093a8e5e2fc))
+- **cascader:** 使用键盘导航时让当前选项保持可见 ([#10129](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10129)) ([a20d91e](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a20d91ee7b3f5f2ff1d038e1cc763453671890a5))，修复 [#7335](https://github.com/NG-ZORRO/ng-zorro-antd/issues/7335)
+- **date-picker:** 修复从右到左布局下范围选择面板和时间列的对齐问题 ([#10125](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10125)) ([012a639](https://github.com/NG-ZORRO/ng-zorro-antd/commit/012a639caf8cf3e06eb82099a76c4f9d9d8ecb0a))
+- **drawer:** 抽屉模板正确保留 `nzData` 传入的 `false`、`0`、空字符串和 `null` ([#10118](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10118)) ([6f7c433](https://github.com/NG-ZORRO/ng-zorro-antd/commit/6f7c4336b2ec266f7b418fbd2e41623b2eb56575))
+- **i18n:** 补齐并修正巴西葡萄牙语（`pt_BR`）文案 ([#10132](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10132)) ([e9050ae](https://github.com/NG-ZORRO/ng-zorro-antd/commit/e9050ae09e0bd02711e7bceb5b1aa371d9d58574))
+- **i18n:** 补齐法语（`fr_FR`）翻译 ([#10104](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10104)) ([89c9c74](https://github.com/NG-ZORRO/ng-zorro-antd/commit/89c9c74a7971456c30cd7f235f3b9792ff854ca5))
+- **i18n:** 补齐越南语（`vi_VN`）翻译 ([#10102](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10102)) ([03fb1d3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/03fb1d35fe9a6ec1956cde9d6274a310aeb445aa))
+- **i18n:** 修正印地语（`hi_IN`）翻译 ([#10089](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10089)) ([5698904](https://github.com/NG-ZORRO/ng-zorro-antd/commit/56989041a5b21d7bdb220a4dd9a5d926ae6e3823))
+- **i18n:** 修正蒙古语（`mn_MN`）的上一页文案 ([#10113](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10113)) ([4528be8](https://github.com/NG-ZORRO/ng-zorro-antd/commit/4528be86cddfcf7e14102d60e06e443d74e631c7))
+- **i18n:** 修正阿塞拜疆语（`az_AZ`）表单中可选字段的文案 ([#10115](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10115)) ([ec84367](https://github.com/NG-ZORRO/ng-zorro-antd/commit/ec8436762f799474c6953c9a0deb71ee27b91aff))
+- **i18n:** 修正阿拉伯语（`ar_EG`）文案和拼写 ([#10111](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10111)) ([e433cf9](https://github.com/NG-ZORRO/ng-zorro-antd/commit/e433cf99a813ba69840795fa4f41845d98135459))
+- **menu:** 修复下拉菜单中菜单项和子菜单标题的样式 ([#10098](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10098)) ([d2cd8b3](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d2cd8b34ff25d627237992c4026ebce886f7af0a))，修复 [#10097](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10097)
+- **rate:** 修复从右到左布局下方向键调整评分的方向 ([#10117](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10117)) ([fa1690a](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fa1690a010a3887a57f15ff8ebdd53b308578318))
+- **schematics:** 生成 `side-menu` 和 `topnav` 布局时遵循 Angular CLI 22.3 的组件默认配置 ([#10073](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10073)) ([fc490cf](https://github.com/NG-ZORRO/ng-zorro-antd/commit/fc490cf46f865c97f13d3ea685009094b83676d6))
+- **select:** 修复使用自定义字体时搜索文字被截断的问题 ([#10095](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10095)) ([0546d3d](https://github.com/NG-ZORRO/ng-zorro-antd/commit/0546d3df3f28926b60b4a67f71e70b0c208c14b5))，修复 [#9547](https://github.com/NG-ZORRO/ng-zorro-antd/issues/9547)
+- **slider:** 拖动结束时确保 `nzOnAfterChange` 的值在当前上下限内 ([#10075](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10075)) ([8483a3b](https://github.com/NG-ZORRO/ng-zorro-antd/commit/8483a3b41568836ba5793617040de4c0988fbfed))
+- **slider:** 点击刻度标签时选中对应的精确刻度值 ([#10133](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10133)) ([d99df4e](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d99df4e88c33955078acadcd7ef88f7e4a584d31))，修复 [#8526](https://github.com/NG-ZORRO/ng-zorro-antd/issues/8526)
+- **table:** 修复滚动偏移量含小数时到达表格最右端仍显示阴影的问题 ([#10126](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10126)) ([a5b9046](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a5b9046ed162d203835740687ee08be5f845e108))，修复 [#6588](https://github.com/NG-ZORRO/ng-zorro-antd/issues/6588)
+- **table:** 延后测量滚动条宽度，保持展开行与表格列对齐 ([#10127](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10127)) ([cfed857](https://github.com/NG-ZORRO/ng-zorro-antd/commit/cfed8578edf5a49eee9a2e983749940f513e2485))
+- **table:** 修复筛选或排序变化时 `nzQueryParams` 发出旧值的问题 ([#10093](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10093)) ([7abeeb0](https://github.com/NG-ZORRO/ng-zorro-antd/commit/7abeeb078f89736604b3ebfc3a422590b59f43b4))，修复 [#10080](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10080)
+- **tooltip:** 触发元素滚出可视区域时隐藏文字提示 ([#10096](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10096)) ([caa752c](https://github.com/NG-ZORRO/ng-zorro-antd/commit/caa752c170621b2f437e5447bd15affe6a2e778d))
+- **tree:** 开启 `nzCheckStrictly` 时仅输出已勾选节点的键值 ([#10014](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10014)) ([01d9ee4](https://github.com/NG-ZORRO/ng-zorro-antd/commit/01d9ee4500cc3870b76c3530243947c072d6cc11))，修复 [#8601](https://github.com/NG-ZORRO/ng-zorro-antd/issues/8601)
+- **upload:** 拒绝移除文件时继续上传该文件 ([#10105](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10105)) ([d0f72c8](https://github.com/NG-ZORRO/ng-zorro-antd/commit/d0f72c840cd31b2643f6ad997601a649fd3e8e20))
+
+### Performance Improvements
+
+- **select:** 更新选中项时只复制一次选项列表，减少多选时的开销 ([#10028](https://github.com/NG-ZORRO/ng-zorro-antd/issues/10028)) ([a13e04c](https://github.com/NG-ZORRO/ng-zorro-antd/commit/a13e04c858983e204a7817651984964aad58a9a4))
+
 ## 22.2.1
 
 `2026-11-19`

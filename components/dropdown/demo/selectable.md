@@ -1,5 +1,6 @@
 ---
 order: 3
+version: 22.3.0
 title:
   zh-CN: 菜单可选选择
   en-US: Selectable Menu

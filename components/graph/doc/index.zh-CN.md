@@ -68,13 +68,13 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 
 ### NzGraphLayoutConfig
 
-| 属性                  | 说明            | 类型                                                                                                             |
-| --------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `layout`              | 布局参数        | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      |
-| `subScene`            | group 节点      | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |
-| `defaultCompoundNode` | group 节点 size | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |
-| `defaultNode`         | 默认节点 size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
-| `defaultEdge`         | 连线设置        | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
+| 属性                  | 说明            | 类型                                                                                                             | 版本                 |
+| --------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `layout`              | 布局参数        | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      | `compact`：22.3.0    |
+| `subScene`            | group 节点      | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |                      |
+| `defaultCompoundNode` | group 节点 size | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |                      |
+| `defaultNode`         | 默认节点 size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |                      |
+| `defaultEdge`         | 连线设置        | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            | `avoidNodes`：22.3.0 |
 
 将 `defaultEdge.avoidNodes` 设为 `true` 后，连线会按布局方向进出节点，端口按对端位置排序，并用折线绕开节点和分组。开启时忽略 `type`。默认关闭。
 
