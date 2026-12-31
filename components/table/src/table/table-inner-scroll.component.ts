@@ -151,7 +151,8 @@ export class NzTableInnerScrollComponent<T> implements OnChanges, AfterViewInit 
     } else if (scrollLeft === 0) {
       this.renderer.removeClass(this.tableMainElement, leftClassName);
       this.renderer.addClass(this.tableMainElement, rightClassName);
-    } else if (scrollWidth === scrollLeft + clientWidth) {
+    } else if (scrollWidth - scrollLeft - clientWidth <= 1) {
+      // scrollLeft can be fractional while scrollWidth and clientWidth are integers.
       this.renderer.removeClass(this.tableMainElement, rightClassName);
       this.renderer.addClass(this.tableMainElement, leftClassName);
     } else {
