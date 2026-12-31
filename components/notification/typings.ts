@@ -30,6 +30,7 @@ export interface NzNotificationDataOptions<T = {}> {
   nzDuration?: number;
   nzAnimate?: boolean;
   nzPauseOnHover?: boolean;
+  nzShowProgress?: boolean;
 }
 
 export interface NzNotificationData {

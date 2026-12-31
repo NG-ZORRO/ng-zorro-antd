@@ -244,6 +244,7 @@ export interface NotificationConfig extends MessageConfig {
   nzTop?: string | number;
   nzBottom?: string | number;
   nzPlacement?: 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'top' | 'bottom';
+  nzShowProgress?: boolean;
 }
 
 export interface PageHeaderConfig {

@@ -24,7 +24,8 @@ const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
   nzMaxStack: 8,
   nzPauseOnHover: true,
   nzAnimate: true,
-  nzDirection: 'ltr'
+  nzDirection: 'ltr',
+  nzShowProgress: false
 };
 
 @Component({
@@ -225,7 +226,7 @@ export class NzNotificationContainerComponent extends NzMNContainerComponent<Not
   }
 
   protected override mergeOptions(options?: NzNotificationDataOptions): NzNotificationDataOptions {
-    const { nzDuration, nzAnimate, nzPauseOnHover, nzPlacement } = this.config!;
-    return { nzDuration, nzAnimate, nzPauseOnHover, nzPlacement, ...options };
+    const { nzDuration, nzAnimate, nzPauseOnHover, nzPlacement, nzShowProgress } = this.config!;
+    return { nzDuration, nzAnimate, nzPauseOnHover, nzPlacement, nzShowProgress, ...options };
   }
 }
