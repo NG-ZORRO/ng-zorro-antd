@@ -11,8 +11,6 @@ State the claimed contract in observable terms: given a condition, a consumer sh
 
 Prefer assertions on rendered DOM, ARIA semantics, emitted outputs, public API behavior, and interaction outcomes. Treat assertions of private helpers, intermediate state, temporary classes, CSS custom properties, or isolated style declarations as implementation-coupled unless the test has an independent visual or compatibility contract.
 
-Follow the [translation-only exception](../../../CONTRIBUTING.md#rules) when reviewing locale updates. Keep tests that exercise behavior, such as a form label rendering a custom translation. Flag tests that only repeat a locale's wording or enumerate its keys.
-
 Check whether an existing spec already protects the same condition. Classify each reviewed test as:
 
 - **Keep** — independently specified, externally observable, and non-duplicative.

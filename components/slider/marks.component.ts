@@ -10,10 +10,12 @@ import {
   SimpleChanges,
   ViewEncapsulation,
   booleanAttribute,
-  numberAttribute
+  numberAttribute,
+  output
 } from '@angular/core';
 
 import { NgStyleInterface } from 'ng-zorro-antd/core/types';
+import { silentEvent } from 'ng-zorro-antd/core/util';
 
 import { NzDisplayedMark, NzExtendedMark, NzMark, NzMarkObj } from './typings';
 
@@ -27,6 +29,9 @@ import { NzDisplayedMark, NzExtendedMark, NzMark, NzMarkObj } from './typings';
         [class.ant-slider-mark-active]="attr.active"
         [style]="attr.style"
         [innerHTML]="attr.label"
+        (mousedown)="silentEvent($event)"
+        (touchstart)="$event.stopPropagation()"
+        (click)="markClick.emit(attr.value)"
       ></span>
     }
   `,
@@ -44,6 +49,10 @@ export class NzSliderMarksComponent implements OnChanges {
   @Input({ transform: booleanAttribute }) vertical = false;
   @Input({ transform: booleanAttribute }) included = false;
   @Input({ transform: booleanAttribute }) reverse!: boolean;
+
+  readonly markClick = output<number>();
+
+  protected readonly silentEvent = silentEvent;
 
   marks: NzDisplayedMark[] = [];
 

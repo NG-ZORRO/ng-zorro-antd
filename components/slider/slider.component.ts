@@ -109,6 +109,7 @@ import { NzExtendedMark, NzMarks, NzSliderHandler, NzSliderShowTooltip, NzSlider
         [marksArray]="marksArray"
         [included]="nzIncluded"
         [reverse]="nzReverse"
+        (markClick)="onMarkClick($event)"
       />
     }
   `,
@@ -244,6 +245,16 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
 
   onHandleFocusIn(index: number): void {
     this.activeValueIndex = index;
+  }
+
+  onMarkClick(value: number): void {
+    if (this.nzDisabled) {
+      return;
+    }
+
+    this.setActiveValueIndex(value);
+    this.setActiveValue(ensureNumberInRange(value, this.nzMin, this.nzMax));
+    this.nzOnAfterChange.emit(this.getValue(true));
   }
 
   private setValue(value: NzSliderValue | null, isWriteValue: boolean = false): void {

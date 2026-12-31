@@ -14,23 +14,89 @@ import {
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { asyncScheduler, take } from 'rxjs';
+import { asyncScheduler, Subject, take } from 'rxjs';
 
 import { vi } from 'vitest';
 
+import { NzResizeObserver } from 'ng-zorro-antd/cdk/resize-observer';
 import { sleep, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { NzI18nService } from 'ng-zorro-antd/i18n';
 import en_US from 'ng-zorro-antd/i18n/languages/en_US';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
+import { NzInputModule } from 'ng-zorro-antd/input';
 import {
   NzTableComponent,
   NzTableDataService,
   NzTableFilterList,
+  NzTableInnerScrollComponent,
   NzTableModule,
   NzTableQueryParams,
   NzTableSize
 } from 'ng-zorro-antd/table';
 
 describe('nz-table', () => {
+  describe('scrollbar measurement', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        providers: [provideNzIconsTesting()]
+      });
+    });
+
+    it('should not trigger initial CSS transitions on sibling nz-input-wrapper', () => {
+      const fixture = TestBed.createComponent(NzTestTableWithInputWrapperComponent);
+      fixture.detectChanges();
+
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('nz-input-wrapper');
+      expect(wrapper.classList).toContain('ant-input-affix-wrapper');
+      expect(wrapper.getAnimations()).toHaveLength(0);
+      expect(getComputedStyle(wrapper).paddingLeft).toBe('11px');
+    });
+
+    it('should not trigger initial CSS transitions on sibling nz-input-wrapper when scrollY is enabled', () => {
+      const fixture = TestBed.createComponent(NzTestTableWithInputWrapperComponent);
+      fixture.componentInstance.scroll.set({ y: '240px' });
+      fixture.detectChanges();
+
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('nz-input-wrapper');
+      expect(wrapper.classList).toContain('ant-input-affix-wrapper');
+      expect(wrapper.getAnimations()).toHaveLength(0);
+      expect(getComputedStyle(wrapper).paddingLeft).toBe('11px');
+    });
+
+    it('should update header overflowY when verticalScrollBarWidth changes', () => {
+      const fixture = TestBed.createComponent(NzTestTableInnerScrollBarWidthComponent);
+      fixture.detectChanges();
+
+      const header: HTMLElement = fixture.nativeElement.querySelector('.ant-table-header');
+      expect(header.style.overflowY).toBe('hidden');
+
+      fixture.componentInstance.verticalScrollBarWidth.set(15);
+      fixture.detectChanges();
+      expect(header.style.overflowY).toBe('scroll');
+    });
+
+    it('should measure hostWidth from contentRect rather than getBoundingClientRect', () => {
+      const resizeEntries$ = new Subject<ResizeObserverEntry[]>();
+      TestBed.configureTestingModule({
+        providers: [{ provide: NzResizeObserver, useValue: { observe: () => resizeEntries$ } }]
+      });
+
+      const fixture = TestBed.createComponent(NzTestTableEmptyScrollComponent);
+      fixture.detectChanges();
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('nz-table');
+      vi.spyOn(tableEl, 'getBoundingClientRect').mockReturnValue({ width: 130 } as DOMRect);
+
+      resizeEntries$.next([
+        { target: tableEl, contentRect: { width: 652 } as DOMRectReadOnly } as unknown as ResizeObserverEntry
+      ]);
+      fixture.detectChanges();
+
+      const expandedRowFixed: HTMLElement = fixture.nativeElement.querySelector('.ant-table-expanded-row-fixed');
+      expect(expandedRowFixed.style.width).toBe('652px');
+    });
+  });
   describe('basic nz-table', () => {
     let fixture: ComponentFixture<NzTestTableBasicComponent>;
     let testComponent: NzTestTableBasicComponent;
@@ -568,6 +634,26 @@ describe('nz-table', () => {
       expect(tableBody.scrollWidth).toBe(tableBody.clientWidth);
     });
 
+    it.each([473.6, 474, 474.4])('should clear the right scroll shadow at a scroll offset of %s', async scrollLeft => {
+      await sleep(0);
+      const tableBody: HTMLElement = table.nativeElement.querySelector('.ant-table-body');
+      const tableMain: HTMLElement = table.nativeElement.querySelector('.ant-table');
+      vi.spyOn(tableBody, 'scrollWidth', 'get').mockReturnValue(1300);
+      vi.spyOn(tableBody, 'clientWidth', 'get').mockReturnValue(826);
+      const scrollLeftSpy = vi.spyOn(tableBody, 'scrollLeft', 'get').mockReturnValue(472.9);
+
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).toContain('ant-table-ping-right');
+
+      scrollLeftSpy.mockReturnValue(scrollLeft);
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).not.toContain('ant-table-ping-right');
+    });
+
     it('should stop syncing the header scroll position after destroy', async () => {
       await sleep(0);
       const tableHeader: HTMLElement = table.nativeElement.querySelector('.ant-table-header');
@@ -637,6 +723,46 @@ describe('nz-table', () => {
 });
 
 @Component({
+  imports: [NzInputModule, NzIconModule, NzTableModule],
+  template: `
+    <nz-input-wrapper>
+      <nz-icon nzInputPrefix nzType="search" />
+      <input nz-input />
+    </nz-input-wrapper>
+    <nz-table [nzScroll]="scroll()" />
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    .ant-input-affix-wrapper {
+      display: inline-flex;
+      padding: 4px 11px;
+      background-color: #fff;
+      border: 1px solid #d9d9d9;
+      border-radius: 2px;
+      transition: all 0.3s;
+    }
+  `
+})
+class NzTestTableWithInputWrapperComponent {
+  readonly scroll = signal<{ x?: string | null; y?: string | null }>({});
+}
+
+@Component({
+  imports: [NzTableInnerScrollComponent],
+  template: `
+    <div #tableMainElement></div>
+    <nz-table-inner-scroll
+      scrollY="240px"
+      [tableMainElement]="tableMainElement"
+      [verticalScrollBarWidth]="verticalScrollBarWidth()"
+    />
+  `
+})
+class NzTestTableInnerScrollBarWidthComponent {
+  readonly verticalScrollBarWidth = signal(0);
+}
+
+@Component({
   imports: [NzTableModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -687,6 +813,21 @@ class NzTestTableFilterQueryComponent {
     this.filters.set(this.data.map(value => ({ text: value, value, byDefault: value === selected })));
   }
 }
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <nz-table [nzData]="[]" [nzScroll]="{ x: '1100px' }">
+      <thead>
+        <tr>
+          <th>Name</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </nz-table>
+  `
+})
+class NzTestTableEmptyScrollComponent {}
 
 @Component({
   imports: [NzTableModule],

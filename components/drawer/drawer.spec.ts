@@ -6,7 +6,7 @@
 import { Directionality } from '@angular/cdk/bidi';
 import { ESCAPE } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
-import { Location } from '@angular/common';
+import { JsonPipe, Location } from '@angular/common';
 import { provideLocationMocks, SpyLocation } from '@angular/common/testing';
 import { Component, Input, input, signal, TemplateRef, ViewChild, inject } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -664,6 +664,25 @@ describe('NzDrawerService', () => {
     expect(component.templateCloseSpy).toHaveBeenCalled();
   });
 
+  it.each([false, 0, '', null])('should pass nzData %j to the drawer template', async nzData => {
+    const drawerRef = drawerService.create({ nzContent: component.drawerTemplate, nzData });
+    await flushDrawerAnimation(fixture);
+
+    expect(overlayContainerElement.querySelector('.ant-drawer-body span')?.textContent).toBe(JSON.stringify(nzData));
+    drawerRef.close();
+  });
+
+  it('should use nzContentParams for the drawer template when nzData is omitted', async () => {
+    const drawerRef = drawerService.create({
+      nzContent: component.drawerTemplate,
+      nzContentParams: { value: 'legacy' }
+    });
+    await flushDrawerAnimation(fixture);
+
+    expect(overlayContainerElement.querySelector('.ant-drawer-body span')?.textContent).toContain('legacy');
+    drawerRef.close();
+  });
+
   it('should create component content drawer', async () => {
     const openSpy = vi.fn();
     const closeSpy = vi.fn().mockReturnValue(1);
@@ -986,9 +1005,10 @@ class NzTestDrawerComponent {
 }
 
 @Component({
+  imports: [JsonPipe],
   template: `
-    <ng-template #drawerTemplate>
-      <span>Template</span>
+    <ng-template #drawerTemplate let-data>
+      <span>{{ data | json }}</span>
     </ng-template>
   `
 })
@@ -996,7 +1016,7 @@ class NzTestDrawerWithServiceComponent {
   private readonly drawerService = inject(NzDrawerService);
 
   @ViewChild('drawerTemplate', { static: false }) drawerTemplate!: TemplateRef<{
-    $implicit: number;
+    $implicit: number | boolean | string | null | { value: string };
     drawerRef: NzDrawerRef;
   }>;
   templateOpenSpy = vi.fn();

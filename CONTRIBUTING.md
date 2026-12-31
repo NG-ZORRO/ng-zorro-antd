@@ -79,7 +79,8 @@ Before you submit your Pull Request (PR) consider the following guidelines:
   git checkout -b my-fix-branch master
   ```
 
-- Create your patch and follow the [Coding Rules](#rules) for test coverage and documentation.
+- Create your patch, **including appropriate test cases**.
+- Follow our [Coding Rules](#rules).
 - Run the full test suite, and ensure that all tests pass.
 - Commit your changes using a descriptive commit message that follows our
   [commit message conventions](#commit). Adherence to these conventions
@@ -143,9 +144,7 @@ from the main (upstream) repository:
 
 To ensure consistency throughout the source code, keep these rules in mind as you are working:
 
-- Features and bug fixes **must have unit tests**. Changes that only add missing translations or correct wording in `components/i18n/languages/` are exempt.
-  - Review the translations in context. Avoid per-locale specs for key lists, placeholder array lengths or exact wording.
-  - Test changes to behavior, such as locale switching, fallback, interpolation or how a component uses a translation.
+- All features or bug fixes **must be tested** by one or more specs (unit-tests).
 - All public API methods **must be documented**.
 
 ## <a name="commit"></a> Commit Message Guidelines

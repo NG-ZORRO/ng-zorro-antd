@@ -2,7 +2,7 @@
 Please check if your PR fulfills the following requirements:
 
 - [ ] The commit message follows our guidelines: https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/CONTRIBUTING.md#commit
-- [ ] Tests cover the bug fix or feature ([translation-only changes are exempt](https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/CONTRIBUTING.md#rules))
+- [ ] Tests for the changes have been added (for bug fixes / features)
 - [ ] Docs have been added / updated (for bug fixes / features)
 
 
