@@ -19,6 +19,7 @@ const NZ_CONFIG_MODULE_NAME = 'notification';
 const NZ_NOTIFICATION_DEFAULT_CONFIG: Required<NotificationConfig> = {
   nzTop: '24px',
   nzBottom: '24px',
+  nzZIndex: 1010,
   nzPlacement: 'topRight',
   nzDuration: 4500,
   nzMaxStack: 8,

@@ -50,6 +50,10 @@ export abstract class NzMNService<T extends NzMNContainerComponent> {
     return `${this.componentPrefix}-${globalCounter++}`;
   }
 
+  protected getZIndex(): number {
+    return 1010;
+  }
+
   protected withContainer(ctor: ComponentType<T>): T {
     let containerInstance = this.nzSingletonService.getSingletonWithKey(this.componentPrefix);
     if (containerInstance) {
@@ -64,7 +68,7 @@ export abstract class NzMNService<T extends NzMNContainerComponent> {
     const componentPortal = new ComponentPortal(ctor, null, this.injector);
     const componentRef = overlayRef.attach(componentPortal);
     const overlayWrapper = overlayRef.hostElement;
-    overlayWrapper.style.zIndex = '1010';
+    overlayWrapper.style.zIndex = `${this.getZIndex()}`;
 
     if (!containerInstance) {
       this.container = containerInstance = componentRef.instance;

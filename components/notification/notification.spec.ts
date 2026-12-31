@@ -305,6 +305,21 @@ describe('notification', () => {
     expect(notificationContainers[0].style.bottom).toBeFalsy();
   });
 
+  it('should use default z-index 1010 for overlay wrapper', () => {
+    notificationService.create('', '', 'TEST ZINDEX');
+    overlayContainerElement = overlayContainer.getContainerElement();
+    const wrapper = overlayContainerElement.querySelector('.cdk-global-overlay-wrapper') as HTMLElement;
+    expect(wrapper.style.zIndex).toBe('1010');
+  });
+
+  it('should support configurable nzZIndex', () => {
+    configService.set('notification', { nzZIndex: 2000 });
+    notificationService.create('', '', 'TEST ZINDEX');
+    overlayContainerElement = overlayContainer.getContainerElement();
+    const wrapper = overlayContainerElement.querySelector('.cdk-global-overlay-wrapper') as HTMLElement;
+    expect(wrapper.style.zIndex).toBe('2000');
+  });
+
   it('should support configurable nzBottom', () => {
     configService.set('notification', { nzPlacement: 'bottomLeft', nzBottom: '48px' });
     notificationService.create('', '', 'TEST BOTTOM');
