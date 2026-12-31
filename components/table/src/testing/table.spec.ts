@@ -1377,6 +1377,11 @@ function createScrollbarData(length: number): Array<{ id: number; name: string }
   encapsulation: ViewEncapsulation.None,
   styles: `
     @import './testing.less';
+
+    /* the host width is read from contentRect, which is 0 for an inline element */
+    nz-table {
+      display: block;
+    }
   `
 })
 export class NzTestTableScrollbarComponent {
@@ -1415,6 +1420,11 @@ export class NzTestTableScrollbarComponent {
   encapsulation: ViewEncapsulation.None,
   styles: `
     @import './testing.less';
+
+    /* the host width is read from contentRect, which is 0 for an inline element */
+    nz-table {
+      display: block;
+    }
 
     .global-scrollbar-table {
       width: 760px;
@@ -1500,6 +1510,11 @@ export class NzTestTableScrollbarWidthConfigComponent {
   encapsulation: ViewEncapsulation.None,
   styles: `
     @import './testing.less';
+
+    /* the host width is read from contentRect, which is 0 for an inline element */
+    nz-table {
+      display: block;
+    }
   `
 })
 export class NzTestTableVirtualScrollbarComponent {
