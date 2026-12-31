@@ -28,8 +28,8 @@ export class NgAntdColorBlockComponent {
     if (!this.value) {
       return false;
     }
-    const current = generateColor(this.value).toHexString();
-    const colorPreset = generateColor(this.color).toHexString();
+    const current = generateColor(this.value).toHex8String();
+    const colorPreset = generateColor(this.color).toHex8String();
     return current === colorPreset;
   }
 

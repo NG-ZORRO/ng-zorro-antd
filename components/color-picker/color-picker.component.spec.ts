@@ -420,6 +420,59 @@ describe('nz-color-picker with presets', () => {
     expect(collapseItems.length).toBe(2);
   });
 
+  it('should only check the preset matching both color and alpha', () => {
+    testComponent.value.set('#000000A6');
+    testComponent.presets.set([
+      { label: 'Alpha', colors: ['#000000', '#000000E0', '#000000A6', '#00000073'], defaultOpen: true, key: 'alpha' }
+    ]);
+    fixture.detectChanges();
+
+    const trigger = resultEl.nativeElement.querySelector('.ant-color-picker-trigger');
+    dispatchMouseEvent(trigger, 'click');
+    waitingForTooltipToggling();
+
+    const blocks = Array.from(
+      overlayContainerElement.querySelectorAll('.ant-color-picker-presets-items .ant-color-picker-color-block')
+    );
+    expect(blocks.length).toBe(4);
+    const checked = blocks.map(b => b.classList.contains('ant-color-picker-presets-color-checked'));
+    expect(checked).toEqual([false, false, true, false]);
+  });
+
+  it('should keep alpha precision when checking presets on initial open', () => {
+    const getChecked = (): boolean[] => {
+      const trigger = resultEl.nativeElement.querySelector('.ant-color-picker-trigger');
+      dispatchMouseEvent(trigger, 'click');
+      waitingForTooltipToggling();
+      const blocks = Array.from(
+        overlayContainerElement.querySelectorAll('.ant-color-picker-presets-items .ant-color-picker-color-block')
+      );
+      return blocks.map(b => b.classList.contains('ant-color-picker-presets-color-checked'));
+    };
+
+    testComponent.value.set('#0000007F');
+    testComponent.presets.set([
+      { label: 'Adjacent', colors: ['#0000007F', '#00000080'], defaultOpen: true, key: 'adjacent' }
+    ]);
+    fixture.detectChanges();
+    expect(getChecked()).toEqual([true, false]);
+  });
+
+  it('should check a single exact alpha preset on initial open', () => {
+    testComponent.value.set('#0000007F');
+    testComponent.presets.set([{ label: 'Exact', colors: ['#0000007F'], defaultOpen: true, key: 'exact' }]);
+    fixture.detectChanges();
+
+    const trigger = resultEl.nativeElement.querySelector('.ant-color-picker-trigger');
+    dispatchMouseEvent(trigger, 'click');
+    waitingForTooltipToggling();
+    const blocks = Array.from(
+      overlayContainerElement.querySelectorAll('.ant-color-picker-presets-items .ant-color-picker-color-block')
+    );
+    expect(blocks.length).toBe(1);
+    expect(blocks[0].classList).toContain('ant-color-picker-presets-color-checked');
+  });
+
   it('should not render presets when null', () => {
     testComponent.presets.set(null);
     fixture.detectChanges();
@@ -503,9 +556,10 @@ export class NzTestColorPickerFormComponent {
 
 @Component({
   imports: [NzColorPickerModule],
-  template: ` <nz-color-picker [nzPresets]="presets()" nzValue="#1677ff" (nzOnChange)="onColorChange($event)" /> `
+  template: ` <nz-color-picker [nzPresets]="presets()" [nzValue]="value()" (nzOnChange)="onColorChange($event)" /> `
 })
 export class NzTestColorPickerPresetsComponent {
+  readonly value = signal('#1677ff');
   readonly presets = signal<NzPresetColor[] | null>([
     {
       label: 'Basic Colors',
