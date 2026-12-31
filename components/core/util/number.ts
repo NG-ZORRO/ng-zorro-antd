@@ -10,9 +10,11 @@ export function getPercent(min: number, max: number, value: number): number {
 }
 
 export function getPrecision(num: number): number {
-  const numStr = num.toString();
-  const dotIndex = numStr.indexOf('.');
-  return dotIndex >= 0 ? numStr.length - dotIndex - 1 : 0;
+  // `toString` writes small and large numbers in exponent form, e.g. 1e-7 or 1.5e-10
+  const [mantissa, exponent = '0'] = num.toString().toLowerCase().split('e');
+  const dotIndex = mantissa.indexOf('.');
+  const decimals = dotIndex >= 0 ? mantissa.length - dotIndex - 1 : 0;
+  return Math.max(0, decimals - Number(exponent));
 }
 
 export function ensureNumberInRange(num: number, min: number, max: number): number {
