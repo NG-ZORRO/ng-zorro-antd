@@ -25,6 +25,7 @@ import {
   OnChanges,
   Output,
   Renderer2,
+  signal,
   SimpleChanges,
   ViewContainerRef,
   type AnimationCallbackEvent
@@ -68,6 +69,8 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
 
   private portal?: TemplatePortal;
   private overlayRef: OverlayRef | null = null;
+  private readonly attaching = signal(false);
+  private readonly disposePending = signal(false);
 
   private inputVisible$ = new BehaviorSubject<boolean>(false);
   private nzTrigger$ = new BehaviorSubject<'click' | 'hover'>('hover');
@@ -87,9 +90,22 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      this.overlayRef?.dispose();
-      this.overlayRef = null;
+      this.disposeOverlay();
     });
+  }
+
+  private disposeOverlay(): void {
+    // Disposing mid-attach nulls the overlay host while CDK is still using it
+    // (classList of null), so defer until the attach call has returned.
+    if (this.attaching()) {
+      this.disposePending.set(true);
+      return;
+    }
+    // Drop the reference first so re-entrant emissions cannot reuse a disposed overlay.
+    const overlayRef = this.overlayRef;
+    this.overlayRef = null;
+    this.disposePending.set(false);
+    overlayRef?.dispose();
   }
 
   setDropdownMenuValue<T extends keyof NzDropdownMenuComponent>(key: T, value: NzDropdownMenuComponent[T]): void {
@@ -168,7 +184,8 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
               });
 
             /** set up overlayRef **/
-            if (!this.overlayRef) {
+            // A disposed overlay keeps no host element and cannot be attached again.
+            if (!this.overlayRef || !this.overlayRef.hostElement) {
               /** new overlay **/
               this.overlayRef = createOverlayRef(this.injector, {
                 positionStrategy,
@@ -208,7 +225,15 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
             // Initialize arrow and placement on open
             this.setDropdownMenuValue('nzArrow', this.nzArrow);
             this.nzDropdownMenu?.placement.set(this.nzPlacement);
-            this.overlayRef.attach(this.portal);
+            this.attaching.set(true);
+            try {
+              this.overlayRef.attach(this.portal);
+            } finally {
+              this.attaching.set(false);
+              if (this.disposePending()) {
+                this.disposeOverlay();
+              }
+            }
           } else {
             /** detach overlayRef if needed **/
             this.overlayRef?.detach();
@@ -217,8 +242,7 @@ export class NzDropdownDirective implements AfterViewInit, OnChanges {
 
       this.nzDropdownMenu!.animationStateChange$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (event: AnimationCallbackEvent) => {
-          this.overlayRef?.dispose();
-          this.overlayRef = null;
+          this.disposeOverlay();
           event.animationComplete();
         }
       );
