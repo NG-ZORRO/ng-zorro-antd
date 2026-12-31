@@ -67,13 +67,13 @@ npm install dagre-compound dagre d3-transition d3-zoom d3-selection d3-shape d3-
 
 ### NzGraphLayoutConfig
 
-| Method                | Description         | Type                                                                                                             |
-| --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `layout`              | graph layout config | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      |
-| `subScene`            | group node config   | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |
-| `defaultCompoundNode` | group node size     | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |
-| `defaultNode`         | default node size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |
-| `defaultEdge`         | Edge settings       | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            |
+| Method                | Description         | Type                                                                                                             | Version              |
+| --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `layout`              | graph layout config | `{ nodeSep: number; rankSep: number; edgeSep: number; compact?: boolean; }`                                      | `compact`: 22.3.0    |
+| `subScene`            | group node config   | `{ paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number; labelHeight: number; }` |                      |
+| `defaultCompoundNode` | group node size     | `{ width: number; height: number; maxLabelWidth: number; }`                                                      |                      |
+| `defaultNode`         | default node size   | `{ width: number; height: number; labelOffset: number; maxLabelWidth: number; }`                                 |                      |
+| `defaultEdge`         | Edge settings       | `{ type?: 'line' \| 'curve'; avoidNodes?: boolean; }`                                                            | `avoidNodes`: 22.3.0 |
 
 Set `defaultEdge.avoidNodes` to `true` to route edges around nodes and groups using straight segments. Ports follow the layout direction and are ordered by the positions of connected nodes. This overrides `type`. Disabled by default.
 

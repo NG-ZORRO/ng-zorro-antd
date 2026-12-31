@@ -1,5 +1,6 @@
 ---
 order: 2
+version: 22.3.0
 title:
   zh-CN: 连线避让与紧凑布局
   en-US: Edge routing and compact layout
