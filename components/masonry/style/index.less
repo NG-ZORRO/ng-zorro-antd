@@ -1,0 +1,49 @@
+@import '../../style/themes/index';
+
+@masonry-prefix-cls: ~'@{ant-prefix}-masonry';
+
+.@{masonry-prefix-cls} {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+
+  &-rtl {
+    direction: rtl;
+  }
+
+  & > &-item {
+    display: flow-root;
+    box-sizing: border-box;
+    transition:
+      inset-inline-start @animation-duration-slow @ease-out,
+      top @animation-duration-slow @ease-out;
+  }
+
+  & > &-item-enter {
+    animation: antMasonryFadeIn @animation-duration-slow @ease-out;
+  }
+
+  & > &-item-leave {
+    animation: antMasonryFadeOut @animation-duration-fast @ease-out forwards;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > &-item {
+      transition: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes antMasonryFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes antMasonryFadeOut {
+  to {
+    opacity: 0;
+  }
+}
