@@ -7,7 +7,7 @@ import type { NzGraphEdge, NzGraphGroupNode, NzGraphNode } from '../interface';
 import { avoidNodes } from './avoid-nodes';
 
 function node(x: number, y: number): NzGraphNode {
-  return { type: 1, x, y, width: 40, height: 40 } as NzGraphNode;
+  return { type: 1, x, y, width: 40, height: 40, coreBox: { width: 40 } } as NzGraphNode;
 }
 
 function group(nodes: Array<NzGraphNode | NzGraphGroupNode>, edges: NzGraphEdge[]): NzGraphGroupNode {
@@ -30,6 +30,23 @@ function edge(y: number, v = 'a', w = 'b'): NzGraphEdge {
 }
 
 describe('graph edge routing', () => {
+  it('should place ports and detour around the rendered bounds of a widened node', () => {
+    const wide = { ...node(100, 0), name: 'a', width: 80 };
+    const outgoing = edge(0);
+    const crossing = edge(0, 'c', 'd');
+    crossing.points = [
+      { x: 50, y: -80 },
+      { x: 50, y: 80 }
+    ];
+
+    avoidNodes(group([wide, { ...node(200, 0), name: 'b' }], [outgoing, crossing]));
+
+    // The rendered rectangle spans x = 40 to 120, while the layout box spans 60 to 140.
+    expect(wide.x).toBe(100);
+    expect(outgoing.points[0].x).toBe(120);
+    expect(crossing.points.some(point => point.x < 40)).toBe(true);
+  });
+
   it('should order output ports by target position regardless of input order', () => {
     const source = { ...node(0, 0), name: 1 };
     const top = { ...node(100, -50), name: 'top' };

@@ -4,6 +4,7 @@
  */
 
 import type { NzGraphEdge, NzGraphGroupNode, NzRankDirection } from '../interface';
+import { getNodeCenterX } from './utils';
 
 const clearance = 8;
 
@@ -69,10 +70,7 @@ function freeLane(group: NzGraphGroupNode, axis: 'x' | 'y', start: number, end: 
   const length = axis === 'x' ? 'width' : 'height';
   const breadth = axis === 'x' ? 'height' : 'width';
   const spans = group.nodes
-    .filter(
-      n =>
-        n.type !== 2 && n[axis] + n[length] / 2 > Math.min(start, end) && n[axis] - n[length] / 2 < Math.max(start, end)
-    )
+    .filter(n => n[axis] + n[length] / 2 > Math.min(start, end) && n[axis] - n[length] / 2 < Math.max(start, end))
     .map(n => [n[cross] - n[breadth] / 2 - clearance, n[cross] + n[breadth] / 2 + clearance])
     .sort(([a], [b]) => a - b);
   let low = -Infinity;
@@ -103,9 +101,7 @@ function placePorts(
   const inner: ParentEdges = new Map();
   const links: Array<{ edge: NzGraphEdge; start: Point; end: Point }> = [];
   for (const node of group.nodes) {
-    if (node.type !== 2) {
-      nodes.set(String(node.name), { node, incoming: [], outgoing: [] });
-    }
+    nodes.set(String(node.name), { node, incoming: [], outgoing: [] });
   }
 
   for (const edge of group.edges) {
@@ -213,9 +209,14 @@ export function avoidNodes(
   compact = false,
   parents: ParentEdges = new Map()
 ): void {
-  const inner = placePorts(group, direction, parents, compact);
-  // Bridge nodes are invisible junctions. Each expanded group has its own coordinate system.
-  const nodes = group.nodes.filter(node => node.type !== 2);
+  // Route against visible shapes without moving the layout nodes used by the renderer.
+  const nodes = group.nodes
+    .filter(node => node.type !== 2)
+    .map(node => {
+      const x = getNodeCenterX(node);
+      return x === node.x ? node : { ...node, x };
+    });
+  const inner = placePorts({ ...group, nodes }, direction, parents, compact);
   const boxes = nodes.map(node => ({ x: node.x, y: node.y, w: node.width / 2, h: node.height / 2 }));
   const blocked = (a: Point, b: Point): boolean => {
     const dx = b.x - a.x;

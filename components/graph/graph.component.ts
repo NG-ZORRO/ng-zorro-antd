@@ -408,12 +408,13 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
    */
   private buildGraphInfo(data: NzGraphDataDef, options: NzGraphOption): NzGraphGroupNode {
     this.parseInfo(data);
-    const renderInfo = buildGraph(data, options, this.layoutSetting) as NzGraphGroupNode;
+    const rankDirection = options.rankDirection ?? this.nzRankDirection;
+    const renderInfo = buildGraph(data, { ...options, rankDirection }, this.layoutSetting) as NzGraphGroupNode;
     const compact = this.nzGraphLayoutConfig?.layout?.compact;
     if (compact) {
       compactLayout(
         renderInfo,
-        this.nzRankDirection,
+        rankDirection,
         this.elementRef.nativeElement.getBoundingClientRect(),
         this.layoutSetting.graph.meta
       );
@@ -443,7 +444,7 @@ export class NzGraphComponent implements OnInit, OnChanges, AfterContentChecked,
       }
     });
     if (this.routeEdges) {
-      avoidNodes(renderInfo, this.nzRankDirection, compact);
+      avoidNodes(renderInfo, rankDirection, compact);
     }
     return renderInfo;
   }
