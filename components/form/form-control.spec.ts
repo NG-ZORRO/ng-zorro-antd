@@ -3,19 +3,32 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { AnimationCallbackEvent, Component, DebugElement, inject, signal } from '@angular/core';
+import {
+  AnimationCallbackEvent,
+  ChangeDetectorRef,
+  Component,
+  DebugElement,
+  inject,
+  provideCheckNoChangesConfig,
+  signal,
+  viewChild
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   AbstractControl,
   FormBuilder,
   FormControl,
+  FormControlName,
   FormGroup,
+  FormsModule,
+  NgModel,
   ReactiveFormsModule,
   ValidatorFn,
   Validators
 } from '@angular/forms';
 import { form, FormField, required } from '@angular/forms/signals';
 import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
 
 import { vi } from 'vitest';
 
@@ -472,6 +485,270 @@ describe('form-control', () => {
       expect(formItem.nativeElement.classList).not.toContain(statusMap.error);
       expect(formItem.nativeElement.classList).toContain(statusMap.success);
     });
+
+    it('should follow the bound field without replacing the control', () => {
+      const replaceFixture = TestBed.createComponent(NzTestReplaceSignalFieldComponent);
+      const { userForm, showEmail } = replaceFixture.componentInstance;
+      replaceFixture.detectChanges();
+      const control: NzFormControlComponent = replaceFixture.debugElement.query(
+        By.directive(NzFormControlComponent)
+      ).componentInstance;
+      const validateControl = control.validateControl;
+
+      userForm.email().markAsTouched();
+      showEmail.set(true);
+      replaceFixture.detectChanges();
+      expect(control.status).toBe('error');
+
+      showEmail.set(false);
+      replaceFixture.detectChanges();
+      expect(control.status).toBe('');
+      expect(control.validateControl).toBe(validateControl);
+    });
+  });
+
+  // https://github.com/NG-ZORRO/ng-zorro-antd/issues/7271
+  describe('replace control', () => {
+    function setDirtyValue(control: FormControl<string | null>, value: string): void {
+      control.markAsDirty();
+      control.setValue(value);
+    }
+
+    function isObserved(control: AbstractControl): boolean {
+      return (control.statusChanges as Subject<NzSafeAny>).observed;
+    }
+
+    /** Components are `OnPush` by default, so mark the view to make sure that it is checked again */
+    function checkAgain<T>(fixture: ComponentFixture<T>): void {
+      fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+      fixture.detectChanges();
+    }
+
+    function getFormControl<T>(fixture: ComponentFixture<T>): NzFormControlComponent {
+      return fixture.debugElement.query(By.directive(NzFormControlComponent)).componentInstance;
+    }
+
+    async function expectStatus<T>(fixture: ComponentFixture<T>, status: 'error' | 'success' | null): Promise<void> {
+      // The tip is removed asynchronously
+      await nextAnimationFrame();
+      await fixture.whenStable();
+      const formItems = fixture.debugElement.queryAll(By.directive(NzFormItemComponent));
+      expect(formItems.length).toBeGreaterThan(0);
+      formItems.forEach(({ nativeElement }) => {
+        expect(nativeElement.classList.contains(statusMap.error)).toBe(status === 'error');
+        expect(nativeElement.classList.contains(statusMap.success)).toBe(status === 'success');
+        expect(nativeElement.querySelector('.ant-form-item-explain')?.textContent.trim()).toBe(
+          status === 'error' ? 'Name is required!' : undefined
+        );
+      });
+    }
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        providers: [provideNzNoAnimation()]
+      });
+    });
+
+    it('should show the error of the new control when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup } = fixture.componentInstance;
+      fixture.detectChanges();
+
+      setDirtyValue(formGroup().controls.name, '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      setDirtyValue(formGroup().controls.name, 'NG-ZORRO');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'success');
+
+      formGroup.set(createFormGroup());
+      fixture.detectChanges();
+      setDirtyValue(formGroup().controls.name, '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+    });
+
+    it('should clear the error of the old control when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup } = fixture.componentInstance;
+      fixture.detectChanges();
+      setDirtyValue(formGroup().controls.name, '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      formGroup.set(createFormGroup());
+      fixture.detectChanges();
+      await expectStatus(fixture, null);
+    });
+
+    it('should only watch the current control when `formGroup` is replaced several times', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup } = fixture.componentInstance;
+      const first = formGroup();
+      const second = createFormGroup();
+      const third = createFormGroup();
+      const controls = [first, second, third].map(group => group.controls.name);
+      fixture.detectChanges();
+
+      for (const group of [second, third, first]) {
+        formGroup.set(group);
+        fixture.detectChanges();
+        expect(controls.map(isObserved)).toEqual(controls.map(control => control === group.controls.name));
+
+        setDirtyValue(group.controls.name, 'NG-ZORRO');
+        controls.filter(control => control !== group.controls.name).forEach(control => setDirtyValue(control, ''));
+        fixture.detectChanges();
+        await expectStatus(fixture, 'success');
+      }
+
+      fixture.destroy();
+      expect(controls.some(isObserved)).toBe(false);
+    });
+
+    it('should show the error of the new control when `formControl` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormControlComponent);
+      const { formControl } = fixture.componentInstance;
+      fixture.detectChanges();
+
+      formControl.set(createFormGroup().controls.name);
+      fixture.detectChanges();
+      setDirtyValue(formControl(), '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+    });
+
+    it('should not throw when `formGroup` is replaced inside control flow blocks', async () => {
+      // By default only dirty views are checked for changes, which would hide the error
+      TestBed.configureTestingModule({
+        providers: [provideCheckNoChangesConfig({ exhaustive: true })]
+      });
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupInBlocksComponent);
+      const { formGroup } = fixture.componentInstance;
+      fixture.detectChanges();
+      await expectStatus(fixture, null);
+
+      const invalid = createFormGroup();
+      setDirtyValue(invalid.controls.name, '');
+      formGroup.set(invalid);
+      expect(() => fixture.detectChanges()).not.toThrow();
+      await expectStatus(fixture, 'error');
+
+      formGroup.set(createFormGroup());
+      expect(() => fixture.detectChanges()).not.toThrow();
+      await expectStatus(fixture, null);
+    });
+
+    it('should not override the initial `nzValidateStatus` when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup, status } = fixture.componentInstance;
+      status.set('success');
+      fixture.detectChanges();
+
+      const invalid = createFormGroup();
+      setDirtyValue(invalid.controls.name, '');
+      formGroup.set(invalid);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'success');
+    });
+
+    it('should not override `nzValidateStatus` set later when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup, status } = fixture.componentInstance;
+      const invalid = createFormGroup();
+      setDirtyValue(invalid.controls.name, '');
+      const valid = createFormGroup();
+      setDirtyValue(valid.controls.name, 'NG-ZORRO');
+      const otherControl = createFormGroup().controls.name;
+      setDirtyValue(otherControl, '');
+
+      // Falls back to the projected control
+      fixture.detectChanges();
+      await expectStatus(fixture, null);
+
+      status.set('success');
+      fixture.detectChanges();
+      formGroup.set(invalid);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'success');
+
+      status.set(otherControl);
+      fixture.detectChanges();
+      formGroup.set(valid);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+      expect(getFormControl(fixture).validateControl).toBe(otherControl);
+    });
+
+    it('should not override `nzValidateStatus` set to the projected control when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup, status } = fixture.componentInstance;
+      const { name } = formGroup().controls;
+
+      // Falls back to the projected control
+      fixture.detectChanges();
+      expect(getFormControl(fixture).validateControl).toBe(name);
+
+      setDirtyValue(name, '');
+      status.set(name);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      const valid = createFormGroup();
+      valid.controls.name.setValue('Valid');
+      formGroup.set(valid);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+      expect(getFormControl(fixture).validateControl).toBe(name);
+    });
+
+    it('should not override `nzValidateStatus` set to a `FormControlName` when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupWithDirectiveComponent);
+      const { formGroup } = fixture.componentInstance;
+      const { name } = formGroup().controls;
+      setDirtyValue(name, '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      formGroup.set(createFormGroup());
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+      expect(getFormControl(fixture).validateControl).toBe(name);
+    });
+
+    it('should not subscribe again when the control is not replaced', () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { statusChanges } = fixture.componentInstance.formGroup().controls.name;
+      const subscribeSpy = vi.spyOn(statusChanges as Subject<NzSafeAny>, 'subscribe');
+      fixture.detectChanges();
+      expect(subscribeSpy).toHaveBeenCalledTimes(1);
+
+      for (let i = 0; i < 3; i++) {
+        checkAgain(fixture);
+      }
+      expect(subscribeSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should keep watching the `NgModel` instance', async () => {
+      const fixture = TestBed.createComponent(NzTestNgModelFormControlComponent);
+      await fixture.whenStable();
+      const ngModel = fixture.debugElement.query(By.directive(NgModel)).injector.get(NgModel);
+      expect(getFormControl(fixture).validateControl).toBe(ngModel);
+
+      ngModel.control.markAsDirty();
+      ngModel.control.setValue('');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      for (let i = 0; i < 3; i++) {
+        checkAgain(fixture);
+        expect(getFormControl(fixture).validateControl).toBe(ngModel);
+      }
+      await expectStatus(fixture, 'error');
+      const { tipContexts } = fixture.componentInstance;
+      expect(tipContexts.size).toBe(1);
+      expect(tipContexts.has(ngModel)).toBe(true);
+    });
   });
 });
 
@@ -684,4 +961,122 @@ export class NzTestSignalFormControlComponent {
   readonly userForm = form(this.model, path => {
     required(path.name, { message: 'Name is required!' });
   });
+}
+
+@Component({
+  imports: [NzFormModule, FormField],
+  template: `
+    <nz-form-item>
+      <nz-form-control>
+        <input [formField]="showEmail() ? userForm.email : userForm.name" />
+      </nz-form-control>
+    </nz-form-item>
+  `
+})
+export class NzTestReplaceSignalFieldComponent {
+  readonly showEmail = signal(false);
+  readonly userForm = form(signal({ name: '', email: '' }), path => {
+    required(path.name);
+    required(path.email);
+  });
+}
+
+function createFormGroup(): FormGroup<{ name: FormControl<string | null> }> {
+  return new FormGroup({ name: new FormControl('', Validators.required) });
+}
+
+@Component({
+  imports: [ReactiveFormsModule, NzFormModule],
+  template: `
+    <form [formGroup]="formGroup()">
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Name is required!" [nzValidateStatus]="status()">
+          <input formControlName="name" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  `
+})
+export class NzTestReplaceFormGroupComponent {
+  readonly formGroup = signal(createFormGroup());
+  readonly status = signal<string | AbstractControl>('');
+}
+
+@Component({
+  imports: [ReactiveFormsModule, NzFormModule],
+  template: `
+    <nz-form-item>
+      <nz-form-control nzErrorTip="Name is required!">
+        <input [formControl]="formControl()" />
+      </nz-form-control>
+    </nz-form-item>
+  `
+})
+export class NzTestReplaceFormControlComponent {
+  readonly formControl = signal(createFormGroup().controls.name);
+}
+
+@Component({
+  imports: [ReactiveFormsModule, NzFormModule],
+  template: `
+    <form [formGroup]="formGroup()">
+      @if (true) {
+        <nz-form-item>
+          <nz-form-control nzErrorTip="Name is required!">
+            <input formControlName="name" />
+          </nz-form-control>
+        </nz-form-item>
+      }
+      @for (item of [0, 1]; track item) {
+        <nz-form-item>
+          @if (true) {
+            <nz-form-control nzErrorTip="Name is required!">
+              <input formControlName="name" />
+            </nz-form-control>
+          }
+        </nz-form-item>
+      }
+    </form>
+  `
+})
+export class NzTestReplaceFormGroupInBlocksComponent {
+  readonly formGroup = signal(createFormGroup());
+}
+
+@Component({
+  imports: [ReactiveFormsModule, NzFormModule],
+  template: `
+    <form [formGroup]="formGroup()">
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Name is required!" [nzValidateStatus]="directive()">
+          <input formControlName="name" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  `
+})
+export class NzTestReplaceFormGroupWithDirectiveComponent {
+  readonly formGroup = signal(createFormGroup());
+  // Its `control` is not available yet when `nzValidateStatus` is set for the first time
+  readonly directive = viewChild.required(FormControlName);
+}
+
+@Component({
+  imports: [FormsModule, NzFormModule],
+  template: `
+    <nz-form-item>
+      <nz-form-control [nzErrorTip]="errorTip">
+        <input required ngModel="NG-ZORRO" />
+        <ng-template #errorTip let-control>{{ getTip(control) }}</ng-template>
+      </nz-form-control>
+    </nz-form-item>
+  `
+})
+export class NzTestNgModelFormControlComponent {
+  readonly tipContexts = new Set<AbstractControl | NgModel>();
+
+  getTip(control: AbstractControl | NgModel): string {
+    this.tipContexts.add(control);
+    return 'Name is required!';
+  }
 }

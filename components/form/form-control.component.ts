@@ -4,6 +4,7 @@
  */
 
 import {
+  AfterContentChecked,
   AfterContentInit,
   AnimationCallbackEvent,
   booleanAttribute,
@@ -74,7 +75,7 @@ import { NzFormDirective } from './form.directive';
   },
   imports: [NzOutletModule]
 })
-export class NzFormControlComponent implements OnChanges, OnInit, AfterContentInit {
+export class NzFormControlComponent implements OnChanges, OnInit, AfterContentInit, AfterContentChecked {
   private cdr = inject(ChangeDetectorRef);
   public i18n = inject(NzI18nService);
   private nzFormStatusService = inject(NzFormStatusService);
@@ -87,6 +88,9 @@ export class NzFormControlComponent implements OnChanges, OnInit, AfterContentIn
   private validateString: string | null = null;
   private localeId!: string;
   private autoErrorTip?: string;
+  /** The projected control that is watched by default, `null` once `nzValidateStatus` is set */
+  private defaultControl: AbstractControl | null = null;
+  private hasValidateStatus = false;
 
   private get disableAutoTips(): boolean {
     return this.nzDisableAutoTips !== undefined
@@ -127,6 +131,8 @@ export class NzFormControlComponent implements OnChanges, OnInit, AfterContentIn
 
   @Input()
   set nzValidateStatus(value: string | AbstractControl | FormControlName | NgModel | NgControl) {
+    this.defaultControl = null;
+    this.hasValidateStatus = !!value;
     if (value instanceof AbstractControl || value instanceof NgModel) {
       this.validateControl = value;
       this.validateString = null;
@@ -308,12 +314,31 @@ export class NzFormControlComponent implements OnChanges, OnInit, AfterContentIn
 
   ngAfterContentInit(): void {
     if (!this.validateControl && !this.validateString) {
+      // The `control` of a `FormControlName` passed to `nzValidateStatus` may not be available yet.
+      const isExplicit = this.hasValidateStatus;
       if (this.defaultValidateControl instanceof FormControlDirective) {
         this.nzValidateStatus = this.defaultValidateControl.control;
       } else {
         this.nzValidateStatus = this.defaultValidateControl!;
       }
+      this.defaultControl = isExplicit ? null : this.getDefaultControl();
     }
+  }
+
+  ngAfterContentChecked(): void {
+    // Replacing the form group or control keeps the projected directive and only changes its `control`.
+    const control = this.getDefaultControl();
+    if (control && this.defaultControl && control !== this.defaultControl) {
+      this.nzValidateStatus = control;
+      // The setter clears `defaultControl`, so it must be assigned afterwards.
+      this.defaultControl = control;
+    }
+  }
+
+  private getDefaultControl(): AbstractControl | null {
+    const directive = this.defaultValidateControl;
+    // `NgModel` is watched as a whole, so its `control` must not be used here.
+    return directive instanceof FormControlName || directive instanceof FormControlDirective ? directive.control : null;
   }
 
   protected onAnimationLeave(event: AnimationCallbackEvent): void {
