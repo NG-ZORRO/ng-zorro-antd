@@ -680,6 +680,43 @@ describe('upload', () => {
           expect(dl.queryAll(By.css('.anticon-delete')).length).toBe(count);
         });
 
+        it('should keep uploading when the removal is rejected', () => {
+          instance.nzFileList = [];
+          instance.onRemove.set(() => false);
+          fixture.detectChanges();
+          pageObject.postSmall();
+          const req = httpMock.expectOne(instance.nzAction() as string);
+          fixture.detectChanges();
+          const item = instance.comp.nzFileList[0];
+          expect(item.status).toBe('uploading');
+
+          dl.query(By.css('.anticon-delete')).nativeElement.click();
+
+          expect(req.cancelled).toBe(false);
+          expect(item.status).toBe('uploading');
+          expect(instance.comp.nzFileList.length).toBe(1);
+
+          req.flush({});
+          expect(item.status).toBe('done');
+        });
+
+        it('should abort the upload once the removal is confirmed', () => {
+          instance.nzFileList = [];
+          instance.onRemove.set(() => of(true).pipe(delay(0)));
+          fixture.detectChanges();
+          pageObject.postSmall();
+          const req = httpMock.expectOne(instance.nzAction() as string);
+          fixture.detectChanges();
+
+          dl.query(By.css('.anticon-delete')).nativeElement.click();
+
+          expect(req.cancelled).toBe(false);
+          return sleep(5).then(() => {
+            expect(req.cancelled).toBe(true);
+            expect(instance.comp.nzFileList.length).toBe(0);
+          });
+        });
+
         it('should be with null', () => {
           instance.onRemove.set(undefined);
           fixture.detectChanges();

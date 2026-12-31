@@ -10,7 +10,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgModel } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
-import { zhCN } from 'date-fns/locale';
+import { enUS, zhCN } from 'date-fns/locale';
 
 import { provideNzNoAnimation } from 'ng-zorro-antd/core/animation';
 import { updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
@@ -143,19 +143,27 @@ describe('calendar Header', () => {
       expect(headerComponent.years[0].value).toBe(1991);
     });
 
-    it('should update month labels when date adapter locale changes', () => {
-      fixture.detectChanges();
+    it('should update the displayed month when date adapter locale changes', async () => {
+      await fixture.whenStable();
 
-      const header = fixture.debugElement.queryAll(By.directive(CalendarHeader))[0];
-      const headerComponent = header.injector.get(NzCalendarHeaderComponent);
+      const element: HTMLElement = fixture.nativeElement;
+      const selectedMonth = (): string | undefined =>
+        element
+          .querySelectorAll('.ant-picker-calendar-month-select .ant-select-selection-item')[1]
+          ?.textContent?.trim();
       const adapter = TestBed.inject(NzDateAdapter);
 
-      expect(headerComponent.months[0].label).toBe('Jan');
+      expect(selectedMonth()).toBe('Feb');
 
       adapter.setLocale(zhCN);
-      fixture.detectChanges();
+      await fixture.whenStable();
 
-      expect(headerComponent.months[0].label).toBe('1月');
+      expect(selectedMonth()).toBe('2月');
+
+      adapter.setLocale(enUS);
+      await fixture.whenStable();
+
+      expect(selectedMonth()).toBe('Feb');
     });
   });
 

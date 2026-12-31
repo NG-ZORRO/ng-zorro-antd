@@ -7,26 +7,30 @@ import { Directionality } from '@angular/cdk/bidi';
 import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   AfterViewInit,
+  booleanAttribute,
+  ChangeDetectorRef,
   Component,
+  computed,
   ContentChild,
+  DestroyRef,
+  ElementRef,
   EventEmitter,
+  inject,
+  Injector,
   Input,
   OnChanges,
   OnInit,
   Output,
+  signal,
   SimpleChanges,
   TemplateRef,
   TrackByFunction,
   ViewChild,
-  ViewEncapsulation,
-  booleanAttribute,
-  inject,
-  DestroyRef,
-  ElementRef,
-  ChangeDetectorRef
+  ViewEncapsulation
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, combineLatest } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 
@@ -162,6 +166,7 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   private elementRef = inject(ElementRef);
   private nzResizeObserver = inject(NzResizeObserver);
   private cdr = inject(ChangeDetectorRef);
+  private injector = inject(Injector);
   private nzTableStyleService = inject(NzTableStyleService);
   private nzTableDataService = inject(NzTableDataService<T>);
   protected readonly dir = inject(Directionality).valueSignal;
@@ -211,8 +216,6 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   /** public data for ngFor tr */
   public data: readonly T[] = [];
   public cdkVirtualScrollViewport?: CdkVirtualScrollViewport;
-  scrollX: string | null = null;
-  scrollY: string | null = null;
   theadTemplate: TemplateRef<NzSafeAny> | null = null;
   tfootTemplate: TemplateRef<NzSafeAny> | null = null;
   tfootFixed: NzTableSummaryFixedType | null = null;
@@ -222,10 +225,30 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   hasFixRight = false;
   showPagination = true;
   private templateMode$ = new BehaviorSubject<boolean>(false);
+  private hasMeasuredScrollBar = false;
+  private readonly scrollYSignal = signal<string | null>(null);
+  private readonly verticalScrollBarWidthSignal = signal(0);
+  private readonly effectiveVerticalScrollBarWidth$ = toObservable(
+    computed(() => (this.scrollYSignal() ? this.verticalScrollBarWidthSignal() : 0))
+  );
   @ContentChild(NzTableVirtualScrollDirective, { static: false })
   nzVirtualScrollDirective!: NzTableVirtualScrollDirective<T>;
   @ViewChild(NzTableInnerScrollComponent) nzTableInnerScrollComponent!: NzTableInnerScrollComponent<T>;
-  verticalScrollBarWidth = 0;
+
+  scrollX: string | null = null;
+  get scrollY(): string | null {
+    return this.scrollYSignal();
+  }
+  set scrollY(value: string | null) {
+    this.scrollYSignal.set(value);
+  }
+
+  get verticalScrollBarWidth(): number {
+    return this.verticalScrollBarWidthSignal();
+  }
+  set verticalScrollBarWidth(value: number) {
+    this.verticalScrollBarWidthSignal.set(value);
+  }
   onPageSizeChange(size: number): void {
     this.nzTableDataService.updatePageSize(size);
   }
@@ -309,7 +332,6 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
         this.nzTableStyleService.setShowEmpty(empty);
       });
 
-    this.verticalScrollBarWidth = measureScrollbar('vertical');
     this.nzTableStyleService.listOfListOfThWidthPx$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(listOfWidth => {
       this.listOfAutoColWidth = listOfWidth;
       this.cdr.markForCheck();
@@ -366,18 +388,18 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    this.nzResizeObserver
-      .observe(this.elementRef)
+    combineLatest([
+      // Use contentRect rather than getBoundingClientRect so ancestor CSS transforms
+      // (e.g. a modal's open animation) do not skew the measured host width.
+      this.nzResizeObserver.observe(this.elementRef).pipe(map(([entry]) => entry.contentRect.width)),
+      this.effectiveVerticalScrollBarWidth$
+    ])
       .pipe(
-        map(([entry]) => {
-          const { width } = entry.target.getBoundingClientRect();
-          const scrollBarWidth = this.scrollY ? this.verticalScrollBarWidth : 0;
-          return Math.floor(width - scrollBarWidth);
-        }),
+        map(([width, scrollBarWidth]) => Math.floor(width - scrollBarWidth)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(this.nzTableStyleService.hostWidth$);
-    if (this.nzTableInnerScrollComponent && this.nzTableInnerScrollComponent.cdkVirtualScrollViewport) {
+    if (this.nzTableInnerScrollComponent?.cdkVirtualScrollViewport) {
       this.cdkVirtualScrollViewport = this.nzTableInnerScrollComponent.cdkVirtualScrollViewport;
     }
   }
@@ -386,6 +408,22 @@ export class NzTableComponent<T> implements OnInit, OnChanges, AfterViewInit {
     this.scrollX = (this.nzScroll && this.nzScroll.x) || null;
     this.scrollY = (this.nzScroll && this.nzScroll.y) || null;
     this.nzTableStyleService.setScroll(this.scrollX, this.scrollY);
+    this.measureVerticalScrollBar();
+  }
+
+  private measureVerticalScrollBar(): void {
+    if (this.hasMeasuredScrollBar || !this.scrollY) {
+      return;
+    }
+    this.hasMeasuredScrollBar = true;
+    // Measure after the initial render pass so reading layout properties does not
+    // force a synchronous style flush before sibling host bindings are applied.
+    afterNextRender(
+      () => {
+        this.verticalScrollBarWidthSignal.set(measureScrollbar('vertical'));
+      },
+      { injector: this.injector }
+    );
   }
 
   private updateShowPagination(): void {

@@ -165,6 +165,17 @@ describe('avatar', () => {
       expect(scale).toBeLessThan(1);
     });
 
+    it('should not be affected by the transform of ancestor elements', async () => {
+      context.nzText.set('LongUsername');
+      await updateNonSignalsInput(fixture);
+      const textEl = dl.nativeElement.querySelector('.ant-avatar-string')!;
+      const scale = getScaleFromCSSTransform(textEl.style.transform);
+
+      dl.nativeElement.style.transform = 'scale(0.2)';
+      context.comp['calcStringSize']();
+      expect(getScaleFromCSSTransform(textEl.style.transform)).toBe(scale);
+    });
+
     describe('nzGap', () => {
       let firstScale: number;
       let avatarText: HTMLElement;
@@ -322,20 +333,14 @@ describe('avatar', () => {
 
       await updateNonSignalsInput(fixture);
       const textEl = document.querySelector<HTMLElement>('.ant-avatar-string')!;
-      (context.comp as NzSafeAny)['el'] = {
-        getBoundingClientRect: function () {
-          return {
-            width: null
-          };
-        }
-      };
+      (context.comp as NzSafeAny)['el'] = { offsetWidth: 0 };
 
       context.comp['calcStringSize']();
 
       const scale = getScaleFromCSSTransform(textEl.style.transform);
 
       // When avatar width is falsy, calcStringSize falls back to a negative gap:
-      // (avatarWidth - 8) / textWidth, where avatarWidth is normalized to 0.
+      // (avatarWidth - 8) / textWidth, where avatarWidth is 0.
       expect(scale).toBeCloseTo(-8 / textEl.offsetWidth);
     });
   });

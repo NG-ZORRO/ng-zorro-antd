@@ -113,6 +113,21 @@ describe('slider', () => {
       expect(trackFillElement.style.width).toBe('86%');
     });
 
+    it('should commit the current maximum if it decreases during a drag', () => {
+      const onChangeSpy = vi.fn();
+      sliderInstance.nzOnAfterChange.subscribe(onChangeSpy);
+
+      dispatchSlideEventSequence(sliderNativeElement, 0, 0.8, true);
+      expect(sliderInstance.value).toBe(80);
+
+      fixture.componentInstance.max.set(60);
+      fixture.detectChanges();
+      dispatchSlideEndEvent(sliderNativeElement, 0.8);
+
+      expect(sliderInstance.value).toBe(60);
+      expect(onChangeSpy).toHaveBeenCalledExactlyOnceWith(60);
+    });
+
     it('should not change value without emitting a change event', () => {
       const onChangeSpy = vi.fn();
 
@@ -330,6 +345,64 @@ describe('slider', () => {
 
       expect(value100Mark.style.left).toEqual('100%');
     });
+
+    it('should set the value of the mark when clicking beside the center of its label', () => {
+      const onAfterChange = vi.fn();
+      sliderInstance.nzOnAfterChange.subscribe(onAfterChange);
+
+      dispatchMarkClick(markListElement.children[1], 0.97);
+
+      expect(sliderInstance.value).toBe(100);
+      expect(onAfterChange).toHaveBeenCalledExactlyOnceWith(100);
+      expect(document.activeElement).toBe(sliderNativeElement.querySelector('.ant-slider-handle'));
+    });
+
+    it('should move the closest handle when clicking a mark of a range slider', () => {
+      fixture.componentInstance.range.set(true);
+      fixture.detectChanges();
+      sliderInstance.writeValue([20, 60]);
+
+      dispatchMarkClick(markListElement.children[0], 0.03);
+
+      expect(sliderInstance.value).toEqual([0, 60]);
+    });
+
+    it('should not change the value when clicking a mark of a disabled slider', () => {
+      fixture.componentInstance.disabled.set(true);
+      fixture.detectChanges();
+
+      dispatchMarkClick(markListElement.children[1], 0.97);
+
+      expect(sliderInstance.value).toBe(0);
+    });
+
+    it('should leave a touch on a mark alone, so that the tap ends in a click', () => {
+      const target = markListElement.children[1];
+      const touches = [new Touch({ identifier: 0, target })];
+      const event = new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches });
+
+      target.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('should keep the value within the bounds when clicking a mark after `nzMax` changed', () => {
+      fixture.componentInstance.max.set(50);
+      fixture.detectChanges();
+
+      dispatchMarkClick(markListElement.children[1], 0.97);
+
+      expect(sliderInstance.value).toBe(50);
+    });
+
+    function dispatchMarkClick(mark: Element, percentage: number): void {
+      const { left, top, width } = sliderNativeElement.getBoundingClientRect();
+      const x = left + width * percentage;
+
+      dispatchMouseEvent(mark, 'mousedown', x, top);
+      dispatchMouseEvent(mark, 'mouseup', x, top);
+      dispatchMouseEvent(mark, 'click', x, top);
+    }
   });
 
   describe('step', () => {
@@ -1005,11 +1078,12 @@ const styles = `
 
 @Component({
   imports: [NzSliderModule],
-  template: `<nz-slider [nzDisabled]="disabled()" />`,
+  template: `<nz-slider [nzDisabled]="disabled()" [nzMax]="max()" />`,
   styles: [styles]
 })
 class NzTestSliderComponent {
   readonly disabled = signal(false);
+  readonly max = signal(100);
 }
 
 @Component({
@@ -1031,9 +1105,13 @@ class SliderWithValueComponent {}
 
 @Component({
   imports: [NzSliderModule],
-  template: `<nz-slider [nzMarks]="marks" />`
+  template: `<nz-slider [nzMarks]="marks" [nzRange]="range()" [nzDisabled]="disabled()" [nzMax]="max()" />`,
+  styles: [styles]
 })
 class SliderWithMarksComponent {
+  readonly max = signal(100);
+  readonly range = signal(false);
+  readonly disabled = signal(false);
   marks: Record<number, string> = { 100: '(100%)', 0: '(0%)' };
 }
 

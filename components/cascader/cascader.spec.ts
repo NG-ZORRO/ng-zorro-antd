@@ -33,6 +33,7 @@ import {
   signal,
   TemplateRef,
   ViewChild,
+  ViewEncapsulation,
   type WritableSignal
 } from '@angular/core';
 import { ComponentFixture, TestBed, inject as testingInject } from '@angular/core/testing';
@@ -2101,6 +2102,76 @@ describe('cascader', () => {
     });
   });
 
+  describe('keyboard scrolling', () => {
+    let fixture: ComponentFixture<NzTestCascaderKeyboardScrollComponent>;
+    let cascaderElement: HTMLElement;
+
+    async function press(keyCode: number, times: number = 1): Promise<void> {
+      for (let i = 0; i < times; i++) {
+        dispatchKeyboardEvent(cascaderElement, 'keydown', keyCode);
+        await fixture.whenStable();
+      }
+    }
+
+    beforeEach(async () => {
+      fixture = TestBed.createComponent(NzTestCascaderKeyboardScrollComponent);
+      cascaderElement = fixture.debugElement.query(By.directive(NzCascaderComponent)).nativeElement;
+      await fixture.whenStable();
+      fixture.componentInstance.cascader.setMenuOpen(true);
+      await fixture.whenStable();
+    });
+
+    it('should scroll only when the activated option is out of view', async () => {
+      const column = getAllColumns()[0];
+
+      // Five options are visible at a time
+      await press(DOWN_ARROW, 5);
+      expect(column.scrollTop).toBe(0);
+
+      await press(DOWN_ARROW);
+      expect(getItemAtColumnAndRow(1, 6)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(20);
+
+      await press(UP_ARROW, 4);
+      expect(column.scrollTop).toBe(20);
+
+      await press(UP_ARROW);
+      expect(getItemAtColumnAndRow(1, 1)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(0);
+    });
+
+    it('should scroll to the activated option when moving between columns', async () => {
+      await press(DOWN_ARROW);
+      await press(RIGHT_ARROW);
+
+      // The first enabled child is the eighth one
+      expect(getItemAtColumnAndRow(2, 8)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(getAllColumns()[1].scrollTop).toBe(60);
+
+      getAllColumns()[0].scrollTop = 200;
+      await press(LEFT_ARROW);
+      expect(getItemAtColumnAndRow(1, 1)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(getAllColumns()[0].scrollTop).toBe(0);
+    });
+
+    it('should not scroll under the pointer when the expand trigger is hover', async () => {
+      const column = getAllColumns()[0];
+      const hoverSpy = vi.spyOn(overlayContainerElement.querySelector('.ant-cascader-menus')!, 'matches');
+      fixture.componentInstance.nzExpandTrigger.set('hover');
+      await fixture.whenStable();
+
+      hoverSpy.mockReturnValue(true);
+      await press(DOWN_ARROW, 6);
+      expect(getItemAtColumnAndRow(1, 6)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(0);
+
+      hoverSpy.mockReturnValue(false);
+      await press(DOWN_ARROW);
+      expect(getItemAtColumnAndRow(1, 7)!.classList).toContain('ant-cascader-menu-item-active');
+      expect(column.scrollTop).toBe(40);
+    });
+  });
+
   describe('load data lazily', () => {
     let fixture: ComponentFixture<NzDemoCascaderLoadDataComponent>;
     let cascader: DebugElement;
@@ -2213,6 +2284,109 @@ describe('cascader', () => {
       testComponent.cascader.setMenuOpen(true);
       fixture.detectChanges();
       expect(testComponent.values()).toEqual([]);
+    });
+  });
+
+  describe('load data lazily with overlapping requests', () => {
+    let fixture: ComponentFixture<NzDemoCascaderLoadDataOverlapComponent>;
+    let testComponent: NzDemoCascaderLoadDataOverlapComponent;
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(NzDemoCascaderLoadDataOverlapComponent);
+      testComponent = fixture.componentInstance;
+      fixture.detectChanges();
+      testComponent.cascader.setMenuOpen(true);
+      fixture.detectChanges();
+    });
+
+    it('should not show children of an option that is no longer activated', async () => {
+      getItemAtColumnAndRow(1, 1)!.click(); // slow option
+      fixture.detectChanges();
+      getItemAtColumnAndRow(1, 2)!.click(); // fast option
+      fixture.detectChanges();
+
+      await sleep(LAZY_LOAD_DELAY * 4); // wait for both requests to finish
+      fixture.detectChanges();
+
+      expect(getAllColumns().length).toBe(2);
+      expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('Fast child');
+      expect(getItemAtColumnAndRow(1, 2)!.classList).toContain('ant-cascader-menu-item-active');
+
+      // The children of the slow option are kept on the option, so activating it later shows them.
+      getItemAtColumnAndRow(1, 1)!.click();
+      fixture.detectChanges();
+      expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('Slow child');
+    });
+  });
+
+  describe('load data lazily with an initial value', () => {
+    let fixture: ComponentFixture<NzDemoCascaderLoadDataInitialValueComponent>;
+    let testComponent: NzDemoCascaderLoadDataInitialValueComponent;
+
+    beforeEach(() => {
+      fixture = TestBed.createComponent(NzDemoCascaderLoadDataInitialValueComponent);
+      testComponent = fixture.componentInstance;
+    });
+
+    const getLabel = (): string | undefined =>
+      fixture.nativeElement.querySelector('.ant-select-selection-item')?.textContent.trim();
+
+    it('should keep the selected leaf when the initial path finishes loading', async () => {
+      const errors: unknown[] = [];
+      const onError = (e: ErrorEvent): void => {
+        errors.push(e.error ?? e.message);
+        e.preventDefault();
+      };
+      window.addEventListener('error', onError);
+
+      try {
+        fixture.detectChanges();
+        await sleep(LAZY_LOAD_DELAY / 3); // the initial value starts loading the children of A
+        testComponent.cascader.setMenuOpen(true);
+        fixture.detectChanges();
+
+        getItemAtColumnAndRow(1, 2)!.click(); // leaf B, while A is still loading
+        fixture.detectChanges();
+
+        await sleep(LAZY_LOAD_DELAY * 4); // wait for the children of A
+        fixture.detectChanges();
+
+        expect(errors).toEqual([]);
+        expect(testComponent.value).toEqual(['b']);
+        expect(getLabel()).toBe('B');
+
+        // The loaded children are kept on the option.
+        testComponent.cascader.setMenuOpen(true);
+        fixture.detectChanges();
+        getItemAtColumnAndRow(1, 1)!.click();
+        fixture.detectChanges();
+        expect(getItemAtColumnAndRow(2, 1)!.textContent).toContain('A1');
+      } finally {
+        window.removeEventListener('error', onError);
+      }
+    });
+
+    it('should keep a value set while the initial path is loading', async () => {
+      fixture.detectChanges();
+      await sleep(LAZY_LOAD_DELAY / 3); // the initial value starts loading the children of A
+      testComponent.cascader.writeValue(['b']);
+      fixture.detectChanges();
+      expect(getLabel()).toBe('B');
+
+      await sleep(LAZY_LOAD_DELAY * 4); // wait for the children of A
+      fixture.detectChanges();
+      expect(getLabel()).toBe('B');
+    });
+
+    it('should show the initial value when the menu is opened while its path is loading', async () => {
+      fixture.detectChanges();
+      await sleep(LAZY_LOAD_DELAY / 3);
+      testComponent.cascader.setMenuOpen(true);
+      fixture.detectChanges();
+
+      await sleep(LAZY_LOAD_DELAY * 4);
+      fixture.detectChanges();
+      expect(getLabel()).toBe('A / A1');
     });
   });
 
@@ -2878,6 +3052,53 @@ export class NzDemoCascaderLoadDataComponent {
 
 @Component({
   imports: [FormsModule, NzCascaderModule],
+  template: `<nz-cascader [nzOptions]="nzOptions" [nzLoadData]="nzLoadData" />`
+})
+export class NzDemoCascaderLoadDataOverlapComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+
+  nzOptions: NzCascaderOption[] = [
+    { value: 'slow', label: 'Slow' },
+    { value: 'fast', label: 'Fast' }
+  ];
+
+  nzLoadData = (node: NzCascaderOption): PromiseLike<void> =>
+    new Promise(resolve => {
+      const isSlow = node.value === 'slow';
+      setTimeout(
+        () => {
+          node.children = [{ value: 'child', label: isSlow ? 'Slow child' : 'Fast child', isLeaf: true }];
+          resolve();
+        },
+        isSlow ? LAZY_LOAD_DELAY * 2 : LAZY_LOAD_DELAY / 3
+      );
+    });
+}
+
+@Component({
+  imports: [FormsModule, NzCascaderModule],
+  template: `<nz-cascader [nzOptions]="nzOptions" [nzLoadData]="nzLoadData" [(ngModel)]="value" />`
+})
+export class NzDemoCascaderLoadDataInitialValueComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+
+  value: string[] | null = ['a', 'a1'];
+  nzOptions: NzCascaderOption[] = [
+    { value: 'a', label: 'A' },
+    { value: 'b', label: 'B', isLeaf: true }
+  ];
+
+  nzLoadData = (node: NzCascaderOption): PromiseLike<void> =>
+    new Promise(resolve => {
+      setTimeout(() => {
+        node.children = [{ value: 'a1', label: 'A1', isLeaf: true }];
+        resolve();
+      }, LAZY_LOAD_DELAY * 2);
+    });
+}
+
+@Component({
+  imports: [FormsModule, NzCascaderModule],
   template: `<nz-cascader [nzOptions]="nzOptions" [nzStatus]="status()" />`
 })
 export class NzDemoCascaderStatusComponent {
@@ -2928,4 +3149,40 @@ export class NzDemoCascaderPopupRenderComponent {
   @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
   nzOptions: NzSafeAny[] = options1();
   values: string[] | null = null;
+}
+
+@Component({
+  imports: [NzCascaderModule],
+  template: `
+    <nz-cascader
+      [nzOptions]="nzOptions"
+      [nzExpandTrigger]="nzExpandTrigger()"
+      nzColumnClassName="keyboard-scroll-column"
+    />
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    .keyboard-scroll-column {
+      height: 100px;
+      overflow: auto;
+    }
+
+    .keyboard-scroll-column .ant-cascader-menu-item {
+      height: 20px;
+    }
+  `
+})
+export class NzTestCascaderKeyboardScrollComponent {
+  @ViewChild(NzCascaderComponent, { static: true }) cascader!: NzCascaderComponent;
+  readonly nzExpandTrigger = signal<NzCascaderExpandTrigger>('click');
+  nzOptions: NzCascaderOption[] = Array.from({ length: 20 }, (_, i) => ({
+    value: `${i}`,
+    label: `Option ${i}`,
+    children: Array.from({ length: 20 }, (_, j) => ({
+      value: `${i}-${j}`,
+      label: `Option ${i}-${j}`,
+      disabled: j < 7,
+      isLeaf: true
+    }))
+  }));
 }

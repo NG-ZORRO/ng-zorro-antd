@@ -21,6 +21,7 @@ import { filter, tap } from 'rxjs/operators';
 
 import { fromEventOutsideAngular } from 'ng-zorro-antd/core/util';
 
+import { getNodeCenterX } from './core/utils';
 import { NzGraph } from './graph';
 import { NzGraphGroupNode, NzGraphNode } from './interface';
 
@@ -165,9 +166,6 @@ export class NzGraphNodeComponent implements OnInit {
   }
 
   computeCXPositionOfNodeShape(): number {
-    if ((this.node as NzGraphGroupNode).expanded) {
-      return this.node.x;
-    }
-    return this.node.x - this.node.width / 2 + this.node.coreBox.width / 2;
+    return getNodeCenterX(this.node);
   }
 }

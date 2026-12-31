@@ -3,7 +3,11 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { NzZoomTransform } from '../interface';
+import { NzGraphGroupNode, NzGraphNode, NzZoomTransform } from '../interface';
+
+export function getNodeCenterX(node: NzGraphNode | NzGraphGroupNode): number {
+  return node.expanded ? node.x : node.x - node.width / 2 + node.coreBox.width / 2;
+}
 
 /**
  * Calculate position and scale

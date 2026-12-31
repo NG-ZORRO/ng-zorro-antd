@@ -3,18 +3,100 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
-import { Component, DebugElement, OnInit, signal, ViewChild, ViewEncapsulation } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DebugElement,
+  OnInit,
+  signal,
+  ViewChild,
+  ViewEncapsulation
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { asyncScheduler, Subject, take } from 'rxjs';
 
 import { vi } from 'vitest';
 
+import { NzResizeObserver } from 'ng-zorro-antd/cdk/resize-observer';
 import { sleep, testDirectionality, updateNonSignalsInput } from 'ng-zorro-antd/core/testing';
 import { NzI18nService } from 'ng-zorro-antd/i18n';
 import en_US from 'ng-zorro-antd/i18n/languages/en_US';
-import { NzTableComponent, NzTableModule, NzTableSize } from 'ng-zorro-antd/table';
+import { NzIconModule } from 'ng-zorro-antd/icon';
+import { provideNzIconsTesting } from 'ng-zorro-antd/icon/testing';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import {
+  NzTableComponent,
+  NzTableDataService,
+  NzTableFilterList,
+  NzTableInnerScrollComponent,
+  NzTableModule,
+  NzTableQueryParams,
+  NzTableSize
+} from 'ng-zorro-antd/table';
 
 describe('nz-table', () => {
+  describe('scrollbar measurement', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        providers: [provideNzIconsTesting()]
+      });
+    });
+
+    it('should not trigger initial CSS transitions on sibling nz-input-wrapper', () => {
+      const fixture = TestBed.createComponent(NzTestTableWithInputWrapperComponent);
+      fixture.detectChanges();
+
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('nz-input-wrapper');
+      expect(wrapper.classList).toContain('ant-input-affix-wrapper');
+      expect(wrapper.getAnimations()).toHaveLength(0);
+      expect(getComputedStyle(wrapper).paddingLeft).toBe('11px');
+    });
+
+    it('should not trigger initial CSS transitions on sibling nz-input-wrapper when scrollY is enabled', () => {
+      const fixture = TestBed.createComponent(NzTestTableWithInputWrapperComponent);
+      fixture.componentInstance.scroll.set({ y: '240px' });
+      fixture.detectChanges();
+
+      const wrapper: HTMLElement = fixture.nativeElement.querySelector('nz-input-wrapper');
+      expect(wrapper.classList).toContain('ant-input-affix-wrapper');
+      expect(wrapper.getAnimations()).toHaveLength(0);
+      expect(getComputedStyle(wrapper).paddingLeft).toBe('11px');
+    });
+
+    it('should update header overflowY when verticalScrollBarWidth changes', () => {
+      const fixture = TestBed.createComponent(NzTestTableInnerScrollBarWidthComponent);
+      fixture.detectChanges();
+
+      const header: HTMLElement = fixture.nativeElement.querySelector('.ant-table-header');
+      expect(header.style.overflowY).toBe('hidden');
+
+      fixture.componentInstance.verticalScrollBarWidth.set(15);
+      fixture.detectChanges();
+      expect(header.style.overflowY).toBe('scroll');
+    });
+
+    it('should measure hostWidth from contentRect rather than getBoundingClientRect', () => {
+      const resizeEntries$ = new Subject<ResizeObserverEntry[]>();
+      TestBed.configureTestingModule({
+        providers: [{ provide: NzResizeObserver, useValue: { observe: () => resizeEntries$ } }]
+      });
+
+      const fixture = TestBed.createComponent(NzTestTableEmptyScrollComponent);
+      fixture.detectChanges();
+
+      const tableEl: HTMLElement = fixture.nativeElement.querySelector('nz-table');
+      vi.spyOn(tableEl, 'getBoundingClientRect').mockReturnValue({ width: 130 } as DOMRect);
+
+      resizeEntries$.next([
+        { target: tableEl, contentRect: { width: 652 } as DOMRectReadOnly } as unknown as ResizeObserverEntry
+      ]);
+      fixture.detectChanges();
+
+      const expandedRowFixed: HTMLElement = fixture.nativeElement.querySelector('.ant-table-expanded-row-fixed');
+      expect(expandedRowFixed.style.width).toBe('652px');
+    });
+  });
   describe('basic nz-table', () => {
     let fixture: ComponentFixture<NzTestTableBasicComponent>;
     let testComponent: NzTestTableBasicComponent;
@@ -244,6 +326,293 @@ describe('nz-table', () => {
     });
   });
 
+  describe('nzQueryParams', () => {
+    let fixture: ComponentFixture<NzTestTableFilterQueryComponent>;
+    let testComponent: NzTestTableFilterQueryComponent;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      fixture = TestBed.createComponent(NzTestTableFilterQueryComponent);
+      testComponent = fixture.componentInstance;
+    });
+
+    async function renderAndClearEvents(): Promise<void> {
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      testComponent.queries.length = 0;
+      testComponent.pages.length = 0;
+    }
+
+    function delayNextUpdate(): void {
+      // Simulate the browser delaying the first timer beyond the second one.
+      const schedule = asyncScheduler.schedule.bind(asyncScheduler);
+      vi.spyOn(asyncScheduler, 'schedule').mockImplementationOnce((work, _, state) => schedule(work, 10, state));
+    }
+
+    async function changeFilterBeforeQuery(from: string, to: string | null): Promise<void> {
+      testComponent.setFilter(from);
+      fixture.detectChanges();
+      // Change the selection in the next task, before the table emits its query.
+      setTimeout(() => {
+        testComponent.setFilter(to);
+        fixture.detectChanges();
+      }, 0);
+      await vi.runAllTimersAsync();
+    }
+
+    it('should skip the initial page change without a header and emit subsequent page changes', async () => {
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(testComponent.queries).toEqual([]);
+
+      testComponent.pageIndex.set(3);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 3 }]);
+    });
+
+    it('should emit the preselected filter in the initial query', async () => {
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['A'] }] }]);
+    });
+
+    it.each([
+      { multiple: true, expected: ['A'] },
+      { multiple: false, expected: 'A' }
+    ])('should emit the initial query on rebind (nzFilterMultiple=$multiple)', async ({ multiple, expected }) => {
+      testComponent.multiple.set(multiple);
+      const rebind = (): void => {
+        testComponent.setFilter('A');
+        fixture.detectChanges();
+      };
+
+      rebind();
+      setTimeout(rebind, 0);
+      setTimeout(rebind, 0);
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersToNextTimerAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: expected }] }]);
+    });
+
+    it.each([
+      { initial: null, next: 'B', expected: ['B'] },
+      { initial: 'B', next: null, expected: [] }
+    ])('should not emit A after the filter changes to $next', async ({ initial, next, expected }) => {
+      testComponent.setFilter(initial);
+      await renderAndClearEvents();
+      await changeFilterBeforeQuery('A', next);
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: expected }] }]);
+    });
+
+    it('should preserve the identity of array values in single selection mode', async () => {
+      testComponent.multiple.set(false);
+      await renderAndClearEvents();
+
+      const first = [1];
+      const second = [1];
+      testComponent.filters.set([{ text: 'A', value: first, byDefault: true }]);
+      fixture.detectChanges();
+      setTimeout(() => {
+        testComponent.filters.set([{ text: 'B', value: second, byDefault: true }]);
+        fixture.detectChanges();
+      }, 0);
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toHaveLength(1);
+      expect(testComponent.queries[0].filter[0].value).toBe(second);
+    });
+
+    it('should emit the new page with the new filter when both change together', async () => {
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(2);
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: ['A'] }] }]);
+    });
+
+    it.each([
+      { change: 'added', initial: [] },
+      { change: 'replaced', initial: ['age'] }
+    ])('should emit the new page with the current sort keys when a column is $change', async ({ initial }) => {
+      testComponent.extraSortKeys.set(initial);
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(2);
+      testComponent.extraSortKeys.set(['city']);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([
+        {
+          pageIndex: 2,
+          sort: [
+            { key: 'name', value: null },
+            { key: 'city', value: 'ascend' }
+          ]
+        }
+      ]);
+    });
+
+    it('should still apply each client-side filter while the query is pending', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      await changeFilterBeforeQuery('A', 'B');
+
+      expect(testComponent.pages).toEqual([['A'], ['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should apply filters in order even when their timers fire out of order', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      delayNextUpdate();
+      await changeFilterBeforeQuery('A', 'B');
+
+      expect(testComponent.pages).toEqual([['A'], ['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should keep a reset that ran before an earlier filter timer when the header is removed', async () => {
+      testComponent.client.set(true);
+      testComponent.setFilter('B');
+      await renderAndClearEvents();
+
+      delayNextUpdate();
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.setFilter(null);
+      fixture.detectChanges();
+      // Let the reset and its query run, then remove the header before the delayed timer fires.
+      await vi.advanceTimersByTimeAsync(1);
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: [] }] }]);
+      expect(testComponent.pages).toEqual([['A'], ['A', 'B']]);
+    });
+
+    it('should finish applying a reset when the header is removed during the first row update', async () => {
+      testComponent.client.set(true);
+      testComponent.setFilter('B');
+      await renderAndClearEvents();
+
+      const table = fixture.debugElement.query(By.directive(NzTableComponent)).injector.get(NzTableComponent);
+      table.nzCurrentPageDataChange.pipe(take(1)).subscribe(() => {
+        testComponent.showHeader.set(false);
+        fixture.detectChanges();
+      });
+      delayNextUpdate();
+      await changeFilterBeforeQuery('A', null);
+
+      expect(testComponent.pages).toEqual([['A'], ['A', 'B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: [] }] }]);
+    });
+
+    it('should only emit descend when the sort order changes again before the query', async () => {
+      await renderAndClearEvents();
+      const header: HTMLElement = fixture.debugElement.query(By.css('.ant-table-column-has-sorters')).nativeElement;
+
+      header.click();
+      setTimeout(() => header.click(), 0);
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ sort: [{ key: 'name', value: 'descend' }] }]);
+    });
+
+    it('should ignore a pending filter when the header is destroyed', async () => {
+      await renderAndClearEvents();
+
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.showHeader.set(false);
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: [] }] }]);
+    });
+
+    it('should discard queued filters when the header is replaced', async () => {
+      testComponent.client.set(true);
+      await renderAndClearEvents();
+
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      testComponent.setFilter('B');
+      testComponent.showHeader.set(true);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.pages).toEqual([['B']]);
+      expect(testComponent.queries).toMatchObject([{ filter: [{ key: 'name', value: ['B'] }] }]);
+    });
+
+    it('should emit a page change once per subscriber when a pending filter is cancelled', async () => {
+      await renderAndClearEvents();
+      const injector = fixture.debugElement.query(By.directive(NzTableComponent)).injector;
+      const queries: NzTableQueryParams[] = [];
+      const subscription = injector.get(NzTableDataService).queryParams$.subscribe(query => queries.push(query));
+      await vi.runAllTimersAsync();
+
+      // The first listener changes the filter while the page query is being delivered.
+      injector
+        .get(NzTableComponent)
+        .nzQueryParams.pipe(take(1))
+        .subscribe(() => {
+          testComponent.setFilter('A');
+          fixture.detectChanges();
+        });
+      testComponent.pageIndex.set(2);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      testComponent.showHeader.set(false);
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+      subscription.unsubscribe();
+
+      expect(testComponent.queries).toMatchObject([{ pageIndex: 2, filter: [{ key: 'name', value: [] }] }]);
+      expect(queries).toEqual(testComponent.queries);
+    });
+
+    it.each([
+      { pageIndex: 2, pageSize: 10 },
+      { pageIndex: 1, pageSize: 20 }
+    ])('should recover page $pageIndex of size $pageSize if the pending header update is cancelled', async page => {
+      await renderAndClearEvents();
+
+      testComponent.pageIndex.set(page.pageIndex);
+      testComponent.pageSize.set(page.pageSize);
+      fixture.detectChanges();
+      // Destroy the header after the page query is blocked but before the filter is applied.
+      setTimeout(() => {
+        testComponent.showHeader.set(false);
+        fixture.detectChanges();
+      }, 0);
+      testComponent.setFilter('A');
+      fixture.detectChanges();
+      await vi.runAllTimersAsync();
+
+      expect(testComponent.queries).toMatchObject([{ ...page, filter: [{ key: 'name', value: [] }] }]);
+      expect(testComponent.pages).toEqual([]);
+    });
+  });
+
   describe('scroll nz-table', () => {
     let fixture: ComponentFixture<NzTestTableScrollComponent>;
     let testComponent: NzTestTableScrollComponent;
@@ -263,6 +632,26 @@ describe('nz-table', () => {
       fixture.detectChanges();
       const tableBody = table.nativeElement.querySelector('.ant-table-body');
       expect(tableBody.scrollWidth).toBe(tableBody.clientWidth);
+    });
+
+    it.each([473.6, 474, 474.4])('should clear the right scroll shadow at a scroll offset of %s', async scrollLeft => {
+      await sleep(0);
+      const tableBody: HTMLElement = table.nativeElement.querySelector('.ant-table-body');
+      const tableMain: HTMLElement = table.nativeElement.querySelector('.ant-table');
+      vi.spyOn(tableBody, 'scrollWidth', 'get').mockReturnValue(1300);
+      vi.spyOn(tableBody, 'clientWidth', 'get').mockReturnValue(826);
+      const scrollLeftSpy = vi.spyOn(tableBody, 'scrollLeft', 'get').mockReturnValue(472.9);
+
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).toContain('ant-table-ping-right');
+
+      scrollLeftSpy.mockReturnValue(scrollLeft);
+      tableBody.dispatchEvent(new Event('scroll'));
+      await sleep(0);
+      expect(tableMain.classList).toContain('ant-table-ping-left');
+      expect(tableMain.classList).not.toContain('ant-table-ping-right');
     });
 
     it('should stop syncing the header scroll position after destroy', async () => {
@@ -332,6 +721,113 @@ describe('nz-table', () => {
 
   testDirectionality(() => NzTestTableBasicComponent, By.directive(NzTableComponent), 'ant-table-wrapper');
 });
+
+@Component({
+  imports: [NzInputModule, NzIconModule, NzTableModule],
+  template: `
+    <nz-input-wrapper>
+      <nz-icon nzInputPrefix nzType="search" />
+      <input nz-input />
+    </nz-input-wrapper>
+    <nz-table [nzScroll]="scroll()" />
+  `,
+  encapsulation: ViewEncapsulation.None,
+  styles: `
+    .ant-input-affix-wrapper {
+      display: inline-flex;
+      padding: 4px 11px;
+      background-color: #fff;
+      border: 1px solid #d9d9d9;
+      border-radius: 2px;
+      transition: all 0.3s;
+    }
+  `
+})
+class NzTestTableWithInputWrapperComponent {
+  readonly scroll = signal<{ x?: string | null; y?: string | null }>({});
+}
+
+@Component({
+  imports: [NzTableInnerScrollComponent],
+  template: `
+    <div #tableMainElement></div>
+    <nz-table-inner-scroll
+      scrollY="240px"
+      [tableMainElement]="tableMainElement"
+      [verticalScrollBarWidth]="verticalScrollBarWidth()"
+    />
+  `
+})
+class NzTestTableInnerScrollBarWidthComponent {
+  readonly verticalScrollBarWidth = signal(0);
+}
+
+@Component({
+  imports: [NzTableModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <nz-table
+      [nzData]="data"
+      [nzTotal]="client() ? data.length : 100"
+      [nzFrontPagination]="client()"
+      [nzPageIndex]="pageIndex()"
+      [nzPageSize]="pageSize()"
+      (nzQueryParams)="queries.push($event)"
+      (nzCurrentPageDataChange)="pages.push($event)"
+    >
+      @if (showHeader()) {
+        <thead>
+          <tr>
+            <th
+              nzColumnKey="name"
+              [nzSortFn]="true"
+              [nzFilters]="filters()"
+              [nzFilterMultiple]="multiple()"
+              [nzFilterFn]="client() ? filter : true"
+            >
+              Name
+            </th>
+            @for (key of extraSortKeys(); track key) {
+              <th [nzColumnKey]="key" [nzSortFn]="true" nzSortOrder="ascend">{{ key }}</th>
+            }
+          </tr>
+        </thead>
+      }
+    </nz-table>
+  `
+})
+class NzTestTableFilterQueryComponent {
+  readonly data = ['A', 'B'];
+  readonly client = signal(false);
+  readonly pageIndex = signal(1);
+  readonly pageSize = signal(10);
+  readonly showHeader = signal(true);
+  readonly extraSortKeys = signal<string[]>([]);
+  readonly multiple = signal(true);
+  readonly filters = signal<NzTableFilterList>([]);
+  readonly filter = (values: string[], row: string): boolean => values.includes(row);
+  readonly queries: NzTableQueryParams[] = [];
+  readonly pages: Array<readonly string[]> = [];
+
+  setFilter(selected: string | null): void {
+    this.filters.set(this.data.map(value => ({ text: value, value, byDefault: value === selected })));
+  }
+}
+
+@Component({
+  imports: [NzTableModule],
+  template: `
+    <nz-table [nzData]="[]" [nzScroll]="{ x: '1100px' }">
+      <thead>
+        <tr>
+          <th>Name</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </nz-table>
+  `
+})
+class NzTestTableEmptyScrollComponent {}
 
 @Component({
   imports: [NzTableModule],

@@ -370,7 +370,11 @@ export class NzCascaderService {
               if (!isRoot) {
                 const nodes = option.children.map(o => new NzTreeNode(o as NzTreeNodeOptions, node));
                 node.children = nodes;
-                this.setColumnData(nodes, columnIndex + 1);
+                // Only show the loaded options if the node is still the activated one. The user may have
+                // activated another option, or entered searching mode, while this request was pending.
+                if (this.activatedNodes[columnIndex] === node) {
+                  this.setColumnData(nodes, columnIndex + 1);
+                }
               } else {
                 // If it's root node, we should initialize the tree.
                 const nodes = this.cascaderComponent.coerceTreeNodes(option.children);

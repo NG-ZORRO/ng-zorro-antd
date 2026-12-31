@@ -151,7 +151,8 @@ export class NzTableInnerScrollComponent<T> implements OnChanges, AfterViewInit 
     } else if (scrollLeft === 0) {
       this.renderer.removeClass(this.tableMainElement, leftClassName);
       this.renderer.addClass(this.tableMainElement, rightClassName);
-    } else if (scrollWidth === scrollLeft + clientWidth) {
+    } else if (scrollWidth - scrollLeft - clientWidth <= 1) {
+      // scrollLeft can be fractional while scrollWidth and clientWidth are integers.
       this.renderer.removeClass(this.tableMainElement, rightClassName);
       this.renderer.addClass(this.tableMainElement, leftClassName);
     } else {
@@ -167,8 +168,8 @@ export class NzTableInnerScrollComponent<T> implements OnChanges, AfterViewInit 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    const { scrollX, scrollY, data } = changes;
-    if (scrollX || scrollY) {
+    const { scrollX, scrollY, data, verticalScrollBarWidth } = changes;
+    if (scrollX || scrollY || verticalScrollBarWidth) {
       const hasVerticalScrollBar = this.verticalScrollBarWidth !== 0;
       this.headerStyleMap = {
         overflowX: 'hidden',

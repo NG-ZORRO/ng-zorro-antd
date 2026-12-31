@@ -4,6 +4,7 @@
  */
 
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
@@ -82,6 +83,7 @@ import { NzSelectModule, NzSelectSizeType } from 'ng-zorro-antd/select';
   }
 })
 export class NzCalendarHeaderComponent implements OnInit, OnChanges {
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly dateAdapter = inject(NzDateAdapter);
 
   @Input() mode: 'month' | 'year' = 'month';
@@ -114,6 +116,7 @@ export class NzCalendarHeaderComponent implements OnInit, OnChanges {
     this.dateAdapter.localeChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.setUpYears();
       this.setUpMonths();
+      this.cdr.markForCheck();
     });
   }
 

@@ -224,10 +224,14 @@ export class NzRateComponent implements OnInit, ControlValueAccessor, OnChanges 
 
   onKeyDown(e: KeyboardEvent): void {
     const oldVal = this.nzValue;
+    // The stars are laid out from the right in RTL, so the arrows swap.
+    const isRtl = this.dir() === 'rtl';
+    const increaseKey = isRtl ? LEFT_ARROW : RIGHT_ARROW;
+    const decreaseKey = isRtl ? RIGHT_ARROW : LEFT_ARROW;
 
-    if (e.keyCode === RIGHT_ARROW && this.nzValue < this.nzCount) {
+    if (e.keyCode === increaseKey && this.nzValue < this.nzCount) {
       this.nzValue += this.nzAllowHalf ? 0.5 : 1;
-    } else if (e.keyCode === LEFT_ARROW && this.nzValue > 0) {
+    } else if (e.keyCode === decreaseKey && this.nzValue > 0) {
       this.nzValue -= this.nzAllowHalf ? 0.5 : 1;
     }
 
