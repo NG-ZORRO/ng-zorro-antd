@@ -127,6 +127,10 @@ registerLocaleData(zh);
 
 参考 [日期适配器](/docs/date-adapter/zh)。
 
+### 周数是如何计算的？
+
+原生日期适配器使用 ISO 周数。使用 `provideNzDateFnsAdapter` 时，日历根据所配置的语言环境计算周数。例如，2021 年 1 月 1 日在 `enUS` 下属于第 1 周，在 `enGB` 下属于第 53 周。
+
 ### 滚动时浮层元素没有跟随滚动位置
 
 默认情况下，浮层元素使用 `body` 作为滚动容器，如果使用了其他滚动容器，在自定义滚动容器元素上添加 [CdkScrollable](https://material.angular.dev/cdk/scrolling/api#CdkScrollable) 指令。

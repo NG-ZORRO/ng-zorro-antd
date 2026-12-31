@@ -74,6 +74,10 @@ export class DateTableComponent extends AbstractTable implements OnChanges, OnIn
         dateCells: [],
         trackByIndex: week
       };
+      if (this.showWeek) {
+        const formattedWeek = this.dateAdapter.format(weekStart.nativeDate, 'ww');
+        row.weekNum = Number(formattedWeek) || this.dateAdapter.getISOWeek(weekStart.nativeDate);
+      }
       let isRangeStart = false;
       let isRangeEnd = false;
 
@@ -101,9 +105,6 @@ export class DateTableComponent extends AbstractTable implements OnChanges, OnIn
 
         this.addCellProperty(cell, date);
 
-        if (this.showWeek && !row.weekNum) {
-          row.weekNum = this.dateAdapter.getISOWeek(date.nativeDate);
-        }
         if (date.isSameDay(this.value)) {
           row.isActive = date.isSameDay(this.value);
         }

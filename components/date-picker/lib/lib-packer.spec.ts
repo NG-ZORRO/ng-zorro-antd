@@ -6,9 +6,16 @@
 import { Injectable } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { enGB, enUS } from 'date-fns/locale';
 import { vi } from 'vitest';
 
-import { CandyDate, NativeDateAdapter, NzDateAdapter, provideNzDateAdapter } from 'ng-zorro-antd/core/time';
+import {
+  CandyDate,
+  NativeDateAdapter,
+  NzDateAdapter,
+  provideNzDateAdapter,
+  provideNzDateFnsAdapter
+} from 'ng-zorro-antd/core/time';
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
 import { en_US, NzI18nModule } from 'ng-zorro-antd/i18n';
 
@@ -26,9 +33,29 @@ class TuesdayStartDateAdapter extends NativeDateAdapter {
     if (displayFormat === 'E') {
       return `weekday-${date.getDay()}`;
     }
+    if (displayFormat === 'ww') {
+      return displayFormat;
+    }
     return super.format(date, displayFormat);
   }
 }
+
+describe('DateTable week numbers', () => {
+  it.each([
+    { locale: enUS, expected: [1, 2, 3] },
+    { locale: enGB, expected: [53, 1, 2] }
+  ])('should follow the $locale.code week numbering at the start of 2021', ({ locale, expected }) => {
+    TestBed.configureTestingModule({
+      providers: [provideNzDateFnsAdapter({ locale })]
+    });
+    const table = TestBed.createComponent(DateTableComponent).componentInstance;
+    table.activeDate = new CandyDate(new Date(2021, 0, 1));
+    table.showWeek = true;
+
+    const rows = table.makeBodyRows();
+    expect(rows.slice(0, 3).map(row => row.weekNum)).toEqual(expected);
+  });
+});
 
 // TODO: Add unit test of date-table and month-table
 describe('Coverage supplements', () => {
@@ -59,6 +86,13 @@ describe('Coverage supplements', () => {
 
       expect(headRow[0].value.getDay()).toBe(2);
       expect(headRow[0].title).toBe('weekday-2');
+    });
+
+    it('should fall back to the ISO week when the adapter does not format ww', () => {
+      componentInstance.activeDate = new CandyDate(new Date(2021, 0, 1));
+      componentInstance.showWeek = true;
+
+      expect(componentInstance.makeBodyRows()[0].weekNum).toBe(53);
     });
 
     it('should configure custom adapter provider', () => {
