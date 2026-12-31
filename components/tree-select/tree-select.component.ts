@@ -13,7 +13,7 @@ import {
   ConnectionPositionPair
 } from '@angular/cdk/overlay';
 import { Platform, _getEventTarget } from '@angular/cdk/platform';
-import { SlicePipe } from '@angular/common';
+import { NgTemplateOutlet, SlicePipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -93,6 +93,7 @@ const TREE_SELECT_DEFAULT_CLASS = 'ant-select-dropdown ant-select-tree-dropdown'
     NzEmptyModule,
     CdkOverlayOrigin,
     SlicePipe,
+    NgTemplateOutlet,
     NzSelectModule,
     NzFormItemFeedbackIconComponent,
     NzStringTemplateOutletDirective
@@ -126,43 +127,51 @@ const TREE_SELECT_DEFAULT_CLASS = 'ant-select-dropdown ant-select-tree-dropdown'
         [dir]="dir()"
         [style]="nzDropdownStyle"
       >
-        <nz-tree
-          #treeRef
-          [hidden]="isNotFound"
-          nzNoAnimation
-          nzSelectMode
-          nzBlockNode
-          [nzData]="nzNodes"
-          [nzMultiple]="nzMultiple"
-          [nzSearchValue]="inputValue"
-          [nzHideUnMatched]="nzHideUnMatched"
-          [nzShowIcon]="nzShowIcon"
-          [nzCheckable]="nzCheckable"
-          [nzAsyncData]="nzAsyncData"
-          [nzShowExpand]="nzShowExpand"
-          [nzShowLine]="nzShowLine"
-          [nzExpandedIcon]="nzExpandedIcon"
-          [nzExpandAll]="nzDefaultExpandAll"
-          [nzExpandedKeys]="expandedKeys"
-          [nzCheckedKeys]="nzCheckable ? value : []"
-          [nzSelectedKeys]="!nzCheckable ? value : []"
-          [nzTreeTemplate]="treeTemplate"
-          [nzCheckStrictly]="nzCheckStrictly"
-          [nzVirtualItemSize]="nzVirtualItemSize"
-          [nzVirtualMaxBufferPx]="nzVirtualMaxBufferPx"
-          [nzVirtualMinBufferPx]="nzVirtualMinBufferPx"
-          [nzVirtualHeight]="nzVirtualHeight"
-          (nzExpandChange)="onExpandedKeysChange($event)"
-          (nzClick)="nzTreeClick.emit($event)"
-          (nzCheckedKeysChange)="updateSelectedNodes()"
-          (nzSelectedKeysChange)="updateSelectedNodes()"
-          (nzCheckboxChange)="nzTreeCheckboxChange.emit($event)"
-          (nzSearchValueChange)="setSearchValues($event)"
-        />
-        @if (nzNodes.length === 0 || isNotFound) {
-          <span class="ant-select-not-found">
-            <nz-embed-empty nzComponentName="tree-select" [specificContent]="nzNotFoundContent" />
-          </span>
+        <ng-template #popupContent>
+          <nz-tree
+            #treeRef
+            [hidden]="isNotFound"
+            nzNoAnimation
+            nzSelectMode
+            nzBlockNode
+            [nzData]="nzNodes"
+            [nzMultiple]="nzMultiple"
+            [nzSearchValue]="inputValue"
+            [nzHideUnMatched]="nzHideUnMatched"
+            [nzShowIcon]="nzShowIcon"
+            [nzCheckable]="nzCheckable"
+            [nzAsyncData]="nzAsyncData"
+            [nzShowExpand]="nzShowExpand"
+            [nzShowLine]="nzShowLine"
+            [nzExpandedIcon]="nzExpandedIcon"
+            [nzExpandAll]="nzDefaultExpandAll"
+            [nzExpandedKeys]="expandedKeys"
+            [nzCheckedKeys]="nzCheckable ? value : []"
+            [nzSelectedKeys]="!nzCheckable ? value : []"
+            [nzTreeTemplate]="treeTemplate"
+            [nzCheckStrictly]="nzCheckStrictly"
+            [nzVirtualItemSize]="nzVirtualItemSize"
+            [nzVirtualMaxBufferPx]="nzVirtualMaxBufferPx"
+            [nzVirtualMinBufferPx]="nzVirtualMinBufferPx"
+            [nzVirtualHeight]="nzVirtualHeight"
+            (nzExpandChange)="onExpandedKeysChange($event)"
+            (nzClick)="nzTreeClick.emit($event)"
+            (nzCheckedKeysChange)="updateSelectedNodes()"
+            (nzSelectedKeysChange)="updateSelectedNodes()"
+            (nzCheckboxChange)="nzTreeCheckboxChange.emit($event)"
+            (nzSearchValueChange)="setSearchValues($event)"
+          />
+          @if (nzNodes.length === 0 || isNotFound) {
+            <span class="ant-select-not-found">
+              <nz-embed-empty nzComponentName="tree-select" [specificContent]="nzNotFoundContent" />
+            </span>
+          }
+        </ng-template>
+
+        @if (nzPopupRender) {
+          <ng-container [ngTemplateOutlet]="nzPopupRender" [ngTemplateOutletContext]="{ $implicit: popupContent }" />
+        } @else {
+          <ng-container [ngTemplateOutlet]="popupContent" />
         }
       </div>
     </ng-template>
@@ -350,6 +359,7 @@ export class NzTreeSelectComponent extends NzTreeBase implements ControlValueAcc
   @Input() nzDisplayWith: (node: NzTreeNode) => string | undefined = (node: NzTreeNode) => node.title;
   @Input({ transform: numberAttribute }) nzMaxTagCount!: number;
   @Input() nzMaxTagPlaceholder: TemplateRef<{ $implicit: NzTreeNode[] }> | null = null;
+  @Input() nzPopupRender: TemplateRef<{ $implicit: TemplateRef<void> }> | null = null;
   @Output() readonly nzOpenChange = new EventEmitter<boolean>();
   @Output() readonly nzCleared = new EventEmitter<void>();
   @Output() readonly nzRemoved = new EventEmitter<NzTreeNode>();

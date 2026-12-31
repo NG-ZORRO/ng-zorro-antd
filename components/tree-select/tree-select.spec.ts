@@ -7,6 +7,7 @@ import { BACKSPACE } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestKey } from '@angular/cdk/testing';
 import { UnitTestElement } from '@angular/cdk/testing/testbed';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DebugElement, NgZone, signal, TemplateRef, ViewChild, WritableSignal } from '@angular/core';
 import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -429,6 +430,18 @@ describe('tree-select', () => {
       fixture.detectChanges();
       expect(host.querySelector('nz-select-arrow')!.textContent?.trim()).toBe('icon');
     });
+  });
+
+  it('should render the default popup content inside the custom template', () => {
+    const fixture = TestBed.createComponent(NzTestTreeSelectDropdownRenderComponent);
+    fixture.detectChanges();
+    const treeSelect = fixture.debugElement.query(By.directive(NzTreeSelectComponent));
+    treeSelect.componentInstance.openDropdown();
+    fixture.detectChanges();
+
+    const customDropdown = overlayContainerElement.querySelector('.custom-dropdown');
+    expect(customDropdown?.querySelector('nz-tree')?.textContent).toContain('node1');
+    expect(overlayContainerElement.querySelectorAll('nz-tree').length).toBe(1);
   });
 
   describe('checkable', () => {
@@ -1220,4 +1233,20 @@ export class TestTreeSelectFinalSizeComponent {
 })
 export class TestTreeSelectFinalVariantComponent {
   readonly variant = signal<NzVariant | undefined>(undefined);
+}
+
+@Component({
+  imports: [NgTemplateOutlet, NzTreeSelectModule],
+  template: `
+    <nz-tree-select [nzNodes]="nodes" [nzPopupRender]="render">
+      <ng-template #render let-popupContent>
+        <div class="custom-dropdown">
+          <ng-container [ngTemplateOutlet]="popupContent" />
+        </div>
+      </ng-template>
+    </nz-tree-select>
+  `
+})
+export class NzTestTreeSelectDropdownRenderComponent {
+  nodes = [{ title: 'node1', key: '1' }];
 }
