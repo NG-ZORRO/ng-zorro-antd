@@ -10,13 +10,15 @@ import {
   DebugElement,
   inject,
   provideCheckNoChangesConfig,
-  signal
+  signal,
+  viewChild
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   AbstractControl,
   FormBuilder,
   FormControl,
+  FormControlName,
   FormGroup,
   FormsModule,
   NgModel,
@@ -678,6 +680,42 @@ describe('form-control', () => {
       expect(getFormControl(fixture).validateControl).toBe(otherControl);
     });
 
+    it('should not override `nzValidateStatus` set to the projected control when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
+      const { formGroup, status } = fixture.componentInstance;
+      const { name } = formGroup().controls;
+
+      // Falls back to the projected control
+      fixture.detectChanges();
+      expect(getFormControl(fixture).validateControl).toBe(name);
+
+      setDirtyValue(name, '');
+      status.set(name);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      const valid = createFormGroup();
+      valid.controls.name.setValue('Valid');
+      formGroup.set(valid);
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+      expect(getFormControl(fixture).validateControl).toBe(name);
+    });
+
+    it('should not override `nzValidateStatus` set to a `FormControlName` when `formGroup` is replaced', async () => {
+      const fixture = TestBed.createComponent(NzTestReplaceFormGroupWithDirectiveComponent);
+      const { formGroup } = fixture.componentInstance;
+      const { name } = formGroup().controls;
+      setDirtyValue(name, '');
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+
+      formGroup.set(createFormGroup());
+      fixture.detectChanges();
+      await expectStatus(fixture, 'error');
+      expect(getFormControl(fixture).validateControl).toBe(name);
+    });
+
     it('should not subscribe again when the control is not replaced', () => {
       const fixture = TestBed.createComponent(NzTestReplaceFormGroupComponent);
       const { statusChanges } = fixture.componentInstance.formGroup().controls.name;
@@ -1003,6 +1041,24 @@ export class NzTestReplaceFormControlComponent {
 })
 export class NzTestReplaceFormGroupInBlocksComponent {
   readonly formGroup = signal(createFormGroup());
+}
+
+@Component({
+  imports: [ReactiveFormsModule, NzFormModule],
+  template: `
+    <form [formGroup]="formGroup()">
+      <nz-form-item>
+        <nz-form-control nzErrorTip="Name is required!" [nzValidateStatus]="directive()">
+          <input formControlName="name" />
+        </nz-form-control>
+      </nz-form-item>
+    </form>
+  `
+})
+export class NzTestReplaceFormGroupWithDirectiveComponent {
+  readonly formGroup = signal(createFormGroup());
+  // Its `control` is not available yet when `nzValidateStatus` is set for the first time
+  readonly directive = viewChild.required(FormControlName);
 }
 
 @Component({
