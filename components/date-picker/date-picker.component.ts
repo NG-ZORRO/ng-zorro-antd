@@ -355,7 +355,12 @@ export class NzDatePickerComponent implements OnInit, OnChanges, AfterViewInit, 
   }
 
   set nzShowTime(value: SupportTimeOptions | boolean) {
-    this.showTime = typeof value === 'object' ? value : toBoolean(value);
+    const showTime = typeof value === 'object' ? value : toBoolean(value);
+    if (this.showTime && !showTime) {
+      // Discard the popup's unaccepted endpoint before the input bindings are checked.
+      this.panel?.discardRetainedEndpoint();
+    }
+    this.showTime = showTime;
   }
 
   @ViewChild(CdkConnectedOverlay, { static: false }) cdkConnectedOverlay?: CdkConnectedOverlay;
@@ -850,6 +855,8 @@ export class NzDatePickerComponent implements OnInit, OnChanges, AfterViewInit, 
   onTouchedFn: OnTouchedType = () => void 0;
 
   writeValue(value: CompatibleDate): void {
+    // An external form write installs a new accepted value, not an in-progress edit.
+    this.panel?.resetSelection();
     this.setValue(value);
     this.cdr.markForCheck();
   }

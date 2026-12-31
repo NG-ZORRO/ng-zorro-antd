@@ -17,6 +17,7 @@ import {
   OnChanges,
   OnInit,
   Output,
+  signal,
   SimpleChanges,
   TemplateRef,
   ViewEncapsulation
@@ -178,6 +179,7 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
   timeOptions: SupportTimeOptions | SupportTimeOptions[] | null = null;
   hoverValue: SingleValue[] = []; // Range ONLY
   checkedPartArr: boolean[] = [false, false];
+  private readonly retainedEndpoint = signal<{ index: number; timestamp: number } | null>(null);
 
   get hasTimePicker(): boolean {
     return !!this.showTime;
@@ -201,6 +203,10 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
         this.cdr.markForCheck();
       });
 
+    this.datePickerService.emitValue$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.retainedEndpoint.set(null);
+    });
+
     fromEventOutsideAngular(this.host.nativeElement, 'mousedown')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(event => event.preventDefault());
@@ -211,6 +217,8 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
     if (changes.showTime || changes.disabledTime) {
       if (this.showTime) {
         this.buildTimeOptions();
+      } else {
+        this.discardRetainedEndpoint();
       }
     }
     if (changes.panelMode) {
@@ -301,6 +309,7 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
       const newValue = cloneDate(this.datePickerService.value) as SingleValue[];
       const index = this.datePickerService.getActiveIndex(partType);
       newValue[index] = this.overrideHms(value, newValue[index]);
+      this.revalidateRetainedEndpoint(newValue, index);
       this.datePickerService.setValue(newValue);
     } else {
       const newValue = this.overrideHms(value, this.datePickerService.value as CandyDate);
@@ -319,17 +328,27 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
     if (this.isRange) {
       const selectedValue: SingleValue[] = cloneDate(this.datePickerService.value) as CandyDate[];
       const checkedPart: RangePartType = this.datePickerService.activeInput;
+      const checkedIndex = this.datePickerService.getActiveIndex(checkedPart);
       let nextPart: RangePartType = checkedPart;
       const hasCompleteRange = !!selectedValue[0] && !!selectedValue[1];
       const isFreshSelection = !this.checkedPartArr[0] && !this.checkedPartArr[1];
 
       // A new cell click should start a fresh range even when reopening with a complete existing value.
+      // With a time picker each part is confirmed separately, so keep the old opposite part while
+      // it remains compatible and has not been explicitly edited or confirmed.
       if (isDateCellClick && hasCompleteRange && isFreshSelection) {
-        selectedValue[this.datePickerService.getActiveIndex(this.reversedPart(checkedPart))] = null;
+        const oppositeIndex = this.datePickerService.getActiveIndex(this.reversedPart(checkedPart));
+        if (this.hasTimePicker) {
+          this.retainedEndpoint.set({ index: oppositeIndex, timestamp: selectedValue[oppositeIndex]!.getTime() });
+        } else {
+          selectedValue[oppositeIndex] = null;
+          this.retainedEndpoint.set(null);
+        }
       }
 
-      selectedValue[this.datePickerService.getActiveIndex(checkedPart)] = value;
-      this.checkedPartArr[this.datePickerService.getActiveIndex(checkedPart)] = true;
+      selectedValue[checkedIndex] = value;
+      this.revalidateRetainedEndpoint(selectedValue, checkedIndex);
+      this.checkedPartArr[checkedIndex] = true;
       this.hoverValue = selectedValue;
 
       if (emitValue) {
@@ -481,12 +500,56 @@ export class DateRangePopupComponent implements OnInit, OnChanges {
     return !hide;
   }
 
+  resetSelection(): void {
+    this.clearHoverValue();
+    this.resetCheckedPart();
+  }
+
+  discardRetainedEndpoint(): void {
+    const retained = this.retainedEndpoint();
+    this.retainedEndpoint.set(null);
+    const currentValue = this.datePickerService.value;
+    if (!retained || !Array.isArray(currentValue) || currentValue[retained.index]?.getTime() !== retained.timestamp) {
+      return;
+    }
+
+    // Date-only selection cannot retain an unaccepted endpoint from the old range.
+    const range = cloneDate(currentValue) as SingleValue[];
+    range[retained.index] = null;
+    this.checkedPartArr[retained.index] = false;
+    this.clearHoverValue();
+    this.datePickerService.setValue(range);
+  }
+
+  private revalidateRetainedEndpoint(range: SingleValue[], editedIndex: number): void {
+    const retained = this.retainedEndpoint();
+    if (!retained) {
+      return;
+    }
+
+    // Once the retained side is edited/confirmed or replaced, it is no longer a stale endpoint.
+    const retainedValue = range[retained.index];
+    if (editedIndex === retained.index || retainedValue?.getTime() !== retained.timestamp) {
+      this.retainedEndpoint.set(null);
+      return;
+    }
+
+    // Revalidate on every subsequent edit, including time changes on the same calendar day.
+    const [start, end] = range;
+    if (start && end && start.getTime() > end.getTime()) {
+      range[retained.index] = null;
+      this.retainedEndpoint.set(null);
+      this.clearHoverValue();
+    }
+  }
+
   private clearHoverValue(): void {
     this.hoverValue = [];
   }
 
   private resetCheckedPart(): void {
     this.checkedPartArr = [false, false];
+    this.retainedEndpoint.set(null);
   }
 
   private buildTimeOptions(): void {
