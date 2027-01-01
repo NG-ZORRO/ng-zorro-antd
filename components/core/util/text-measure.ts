@@ -60,6 +60,17 @@ function mergeChildren(children: Node[]): Node[] {
   return childList;
 }
 
+/**
+ * Get the start of the character at the given index, so that an emoji or a letter with an accent is not cut in two.
+ */
+function getCharacterStart(text: string, index: number): number {
+  if (typeof Intl.Segmenter === 'function') {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    return segmenter.segment(text).containing(index)?.index ?? index;
+  }
+  return /[\uDC00-\uDFFF]/.test(text.charAt(index)) ? index - 1 : index;
+}
+
 export function measure(
   originEle: HTMLElement,
   rows: number,
@@ -181,15 +192,19 @@ export function measure(
         textNode.textContent = currentStepText;
 
         if (inRange() || !currentStepText) {
-          return step === fullText.length
-            ? {
-                finished: false,
-                node: document.createTextNode(fullText)
-              }
-            : {
-                finished: true,
-                node: document.createTextNode(currentStepText)
-              };
+          if (step === fullText.length) {
+            return {
+              finished: false,
+              node: document.createTextNode(fullText)
+            };
+          }
+
+          const shownText = fullText.slice(0, getCharacterStart(fullText, step));
+          textNode.textContent = shownText;
+          return {
+            finished: true,
+            node: document.createTextNode(shownText)
+          };
         }
       }
     }
