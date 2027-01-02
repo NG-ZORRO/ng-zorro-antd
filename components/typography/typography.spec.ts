@@ -387,6 +387,23 @@ describe('typography', () => {
       expect(dynamicContent.innerText.includes('...')).toBe(false);
     });
 
+    it('should not cut emoji and accented letters in two', async () => {
+      testComponent.expandable.set(true);
+      const dynamicContent = componentElement.querySelector('.dynamic')! as HTMLParagraphElement;
+
+      for (const character of ['😀', '👩‍💻', '🇪🇬', 'e\u0301']) {
+        testComponent.str.set(character.repeat(400));
+        for (const width of [400, 408, 416, 424]) {
+          setViewport(width, 1000);
+          dispatchFakeEvent(window, 'resize');
+          await renderNextFrame(fixture, 40);
+          const [shown, rest] = dynamicContent.textContent!.trim().split('...');
+          expect(rest).toBeDefined();
+          expect(shown.replaceAll(character, '').trim()).toBe('');
+        }
+      }
+    });
+
     it('should expandable', async () => {
       testComponent.expandable.set(true);
       setViewport(400, 1000);
