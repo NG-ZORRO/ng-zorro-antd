@@ -276,6 +276,75 @@ describe('notification', () => {
     expect(overlayContainerElement.querySelector('.ant-notification-notice-icon-success')).not.toBeNull();
   });
 
+  it('should render the new content when updating a notification that is already displayed', async () => {
+    const ref = notificationService.info('Uploading', 'OLD', { nzKey: 'exists' });
+    const onClose = vi.fn();
+    ref.onClose.subscribe(onClose);
+    await stabilize(1000);
+    overlayContainerElement = overlayContainer.getContainerElement();
+    const messageElement = getMessageElement();
+
+    notificationService.success('Uploaded', 'NEW', { nzKey: 'exists' });
+    await stabilize();
+    expect(getMessageElement()).toBe(messageElement);
+    expect(messageElement.textContent).toContain('Uploaded');
+    expect(messageElement.textContent).toContain('NEW');
+    expect(messageElement.textContent).not.toContain('OLD');
+    expect(messageElement.querySelector('.ant-notification-notice-icon-success')).not.toBeNull();
+
+    // the ref returned by the first call still belongs to the notification
+    notificationService.remove('exists');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('update nzDuration', () => {
+    async function open(nzDuration: number): Promise<void> {
+      notificationService.create('', '', 'EXISTS', { nzKey: 'exists', nzDuration, nzAnimate: false });
+      await stabilize();
+      overlayContainerElement = overlayContainer.getContainerElement();
+    }
+
+    it('should auto close after an infinite notification gets a duration', async () => {
+      await open(0);
+      await stabilize(5000);
+      await open(2000);
+      await stabilize(1999);
+      expect(overlayContainerElement.textContent).toContain('EXISTS');
+      await stabilize(1);
+      expect(overlayContainerElement.textContent).not.toContain('EXISTS');
+    });
+
+    it('should not auto close after the duration is updated to 0', async () => {
+      await open(2000);
+      await stabilize(1000);
+      await open(0);
+      await stabilize(10000);
+      expect(overlayContainerElement.textContent).toContain('EXISTS');
+    });
+
+    it('should restart the countdown on update', async () => {
+      await open(2000);
+      await stabilize(1500);
+      await open(2000);
+      await stabilize(1999);
+      expect(overlayContainerElement.textContent).toContain('EXISTS');
+      await stabilize(1);
+      expect(overlayContainerElement.textContent).not.toContain('EXISTS');
+    });
+
+    it('should wait for mouse leave when updated while hovered', async () => {
+      await open(0);
+      dispatchMouseEvent(getMessageElement(), 'mouseenter');
+      await open(2000);
+      await stabilize(5000);
+      expect(overlayContainerElement.textContent).toContain('EXISTS');
+
+      dispatchMouseEvent(getMessageElement(), 'mouseleave');
+      await stabilize(2000);
+      expect(overlayContainerElement.textContent).not.toContain('EXISTS');
+    });
+  });
+
   it('should receive `true` when it is closed by user', async () => {
     let onCloseFlag = false;
 

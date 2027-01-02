@@ -196,6 +196,7 @@ export abstract class NzMNComponent implements OnInit {
   protected eraseTimer?: ReturnType<typeof setTimeout>;
   protected eraseTimingStart?: number;
   protected eraseTTL!: number;
+  private hovered = false;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -221,6 +222,7 @@ export abstract class NzMNComponent implements OnInit {
   }
 
   onEnter(): void {
+    this.hovered = true;
     if (this.autoClose && this.options.nzPauseOnHover) {
       this.clearEraseTimeout();
       this.updateTTL();
@@ -228,6 +230,7 @@ export abstract class NzMNComponent implements OnInit {
   }
 
   onLeave(): void {
+    this.hovered = false;
     if (this.autoClose && this.options.nzPauseOnHover) {
       this.startEraseTimeout();
     }
@@ -239,6 +242,23 @@ export abstract class NzMNComponent implements OnInit {
       this._startLeaveAnimation(() => this.destroyed.next({ id: this.instance.messageId, userAction }));
     } else {
       this.destroyed.next({ id: this.instance.messageId, userAction });
+    }
+  }
+
+  /**
+   * Apply the options of an updated instance and restart the auto close countdown with them.
+   */
+  protected updateOptions(): void {
+    this.options = this.instance.options as Required<NzMessageDataOptions>;
+    this.clearEraseTimeout();
+    this.autoClose = this.options.nzDuration > 0;
+
+    if (this.autoClose) {
+      this.initErase();
+      // While hovered, the countdown starts on mouse leave.
+      if (!this.hovered || !this.options.nzPauseOnHover) {
+        this.startEraseTimeout();
+      }
     }
   }
 
