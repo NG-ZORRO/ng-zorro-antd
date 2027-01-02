@@ -3,6 +3,7 @@
  * found in the LICENSE file at https://github.com/NG-ZORRO/ng-zorro-antd/blob/master/LICENSE
  */
 
+import { Directionality } from '@angular/cdk/bidi';
 import { DOWN_ARROW, LEFT_ARROW, RIGHT_ARROW, UP_ARROW } from '@angular/cdk/keycodes';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { Component, DebugElement, signal } from '@angular/core';
@@ -18,6 +19,7 @@ import {
   dispatchFakeEvent,
   dispatchKeyboardEvent,
   dispatchMouseEvent,
+  provideMockDirectionality,
   testDirectionality
 } from 'ng-zorro-antd/core/testing';
 import { NzSafeAny } from 'ng-zorro-antd/core/types';
@@ -1062,6 +1064,63 @@ describe('slider', () => {
     });
   });
 
+  describe('support keyboard event in RTL', () => {
+    let fixture: ComponentFixture<NzTestSliderKeyboardComponent>;
+
+    function press(...keys: number[]): NzSafeAny {
+      keys.forEach(key => dispatchKeyboardEvent(sliderNativeElement, 'keydown', key));
+      return sliderInstance.value;
+    }
+
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [provideMockDirectionality()] });
+      TestBed.inject(Directionality).valueSignal.set('rtl');
+      fixture = TestBed.createComponent(NzTestSliderKeyboardComponent);
+      fixture.detectChanges();
+      getReferenceFromFixture(fixture);
+    });
+
+    it('should mirror the left and right arrows', () => {
+      expect(press(LEFT_ARROW, LEFT_ARROW)).toBe(2);
+      expect(press(RIGHT_ARROW)).toBe(1);
+    });
+
+    it('should not mirror the up and down arrows', () => {
+      expect(press(UP_ARROW, UP_ARROW)).toBe(2);
+      expect(press(DOWN_ARROW)).toBe(1);
+    });
+
+    it('should not mirror any arrow of a vertical slider', () => {
+      fixture.componentInstance.vertical.set(true);
+      fixture.detectChanges();
+
+      expect(press(UP_ARROW, UP_ARROW, RIGHT_ARROW)).toBe(3);
+      expect(press(DOWN_ARROW, LEFT_ARROW)).toBe(1);
+    });
+
+    it('should mirror only the left and right arrows of a reversed slider', () => {
+      fixture.componentInstance.reverse.set(true);
+      fixture.detectChanges();
+
+      // The minimum is on the left again, so the left and right arrows work as in LTR.
+      expect(press(RIGHT_ARROW, RIGHT_ARROW)).toBe(2);
+      expect(press(LEFT_ARROW)).toBe(1);
+
+      // The up and down arrows are neither reversed nor mirrored.
+      expect(press(UP_ARROW)).toBe(2);
+      expect(press(DOWN_ARROW)).toBe(1);
+    });
+
+    it('should reverse every arrow of a reversed vertical slider', () => {
+      fixture.componentInstance.vertical.set(true);
+      fixture.componentInstance.reverse.set(true);
+      fixture.detectChanges();
+
+      expect(press(DOWN_ARROW, LEFT_ARROW)).toBe(2);
+      expect(press(UP_ARROW, RIGHT_ARROW)).toBe(0);
+    });
+  });
+
   testDirectionality(() => NzTestSliderComponent, By.css('.ant-slider'), 'ant-slider');
 });
 
@@ -1256,10 +1315,14 @@ class SliderShowTooltipComponent {
 @Component({
   selector: 'nz-test-slider-keyboard',
   imports: [NzSliderModule],
-  template: `<nz-slider [nzRange]="range()" [nzDisabled]="disabled()" />`
+  template: `
+    <nz-slider [nzRange]="range()" [nzDisabled]="disabled()" [nzVertical]="vertical()" [nzReverse]="reverse()" />
+  `
 })
 class NzTestSliderKeyboardComponent {
   readonly range = signal(false);
+  readonly vertical = signal(false);
+  readonly reverse = signal(false);
   readonly disabled = signal(false);
 }
 

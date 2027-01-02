@@ -234,8 +234,12 @@ export class NzSliderComponent implements ControlValueAccessor, OnInit, OnChange
 
     e.preventDefault();
 
-    const step =
-      (isDecrease ? -this.nzStep : this.nzStep) * (this.nzReverse ? -1 : 1) * (this.dir() === 'rtl' ? -1 : 1);
+    const isHorizontalArrow = code === LEFT_ARROW || code === RIGHT_ARROW;
+    const isHorizontalRtl = !this.nzVertical && this.dir() === 'rtl';
+    // On a horizontal slider in RTL, the left and right arrows are mirrored (which cancels out `nzReverse`),
+    // while up always increases and down always decreases the value.
+    const isReversed = isHorizontalArrow ? this.nzReverse !== isHorizontalRtl : this.nzReverse && !isHorizontalRtl;
+    const step = (isDecrease ? -this.nzStep : this.nzStep) * (isReversed ? -1 : 1);
     const newVal = this.nzRange
       ? (this.value as number[])[this.activeValueIndex!] + step
       : (this.value as number) + step;
