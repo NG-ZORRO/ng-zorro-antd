@@ -52,3 +52,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Design services around a single responsibility
 - Use the `providedIn: 'root'` option for singleton services
 - Use the `inject()` function instead of constructor injection
+
+## Translation changes
+
+- For translation-only changes in `components/i18n/languages/`, edit just the locale files. Skip per-locale tests for wording or key coverage. Test behavior changes such as locale switching, fallback and interpolation.
