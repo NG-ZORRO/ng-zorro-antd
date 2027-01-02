@@ -126,6 +126,10 @@ If no custom content is provided, the filled `close-circle` icon is used. `nzAll
 
 Refer to [Date Adapter](/docs/date-adapter/en).
 
+### How are week numbers calculated?
+
+The native adapter uses ISO week numbers. With `provideNzDateFnsAdapter`, the calendar follows the locale's week numbering. For example, January 1, 2021 falls in week 1 for `enUS` and week 53 for `enGB`.
+
 ### The overlay layer element does not follow the scroll position when scrolling
 
 By default, the overlay layer element uses body as the scroll container. If using another scroll container, add the [CdkScrollable](https://material.angular.dev/cdk/scrolling/api#CdkScrollable) directive to the custom scroll container element.
