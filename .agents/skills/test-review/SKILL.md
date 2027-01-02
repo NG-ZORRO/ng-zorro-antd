@@ -18,3 +18,5 @@ Check whether an existing spec already protects the same condition. Classify eac
 - **Remove** — the expected value is derived from the same implementation, only proves existence, or duplicates an existing contract.
 
 Lead with the classification and give the few strongest reasons. Offer a rewrite direction only when requested.
+
+When the test review is part of a component PR, consider [sharing evidence from the review](../review-pr-artifacts/SKILL.md) to help maintainers verify the behavior.

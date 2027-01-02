@@ -21,8 +21,18 @@ Draft:
 - the PR type matching the main outcome;
 - current and new behavior, including the linked issue when known;
 - an accurate breaking-change decision and migration information when applicable; and
-- other information that helps review, such as focused validation or screenshots for visible changes.
+- focused validation and, where useful, a [PR artifact](#pr-artifacts) under **Other information**.
 
 Treat site-only, documentation-only, test-only, CI, and internal maintenance changes as such; do not manufacture user-facing behavior or release notes for them. For a release PR, defer to `version-release`.
 
 Present the proposed target repository, base branch, head, title, body, and any assumptions for user confirmation before pushing a branch or calling `gh pr create`. Then create the PR only with the confirmed content.
+
+## PR artifacts
+
+For a user-visible change, encourage the contributor to show what changed. Include the steps to reproduce it and choose the simplest useful example.
+
+- **Appearance** — Show before and after screenshots with the same data, viewport and theme.
+- **Interaction** — Use a short GIF or video that shows the action and its result. For example, open the date picker and switch months.
+- **Behavior that is hard to see** — Use a small Markdown table of inputs, expected results and actual results before and after the change.
+
+Include the example in the PR description or, once the PR exists, link to a [GitHub PR artifact](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts). Share only public sample data and publish only with authorization. Artifacts are optional. Documentation-only changes and simple translations usually need none.
