@@ -142,18 +142,17 @@ export class NzInputOtpComponent implements ControlValueAccessor, OnChanges {
   }
 
   writeValue(value: string): void {
+    // `valueChanges` of the boxes stands for user input, so writes from outside must not emit.
     if (!value) {
-      this.otpArray.reset();
+      this.internalValue = new Array(this.nzLength).fill('');
+      this.otpArray.reset(undefined, { emitEvent: false });
       return;
     }
 
-    const controlValues = value.split('');
-    this.internalValue = controlValues;
-
-    controlValues.forEach((val, i) => {
-      const formattedValue = this.nzFormatter(val);
-      const value = this.nzMask ? this.nzMask : formattedValue;
-      this.otpArray.at(i).setValue(value, { emitEvent: false });
+    this.internalValue = this.otpArray.controls.map((control, i) => {
+      const char = value[i] ?? '';
+      control.setValue(this.getDisplayValue(this.nzFormatter(char)), { emitEvent: false });
+      return char;
     });
   }
 
@@ -167,9 +166,9 @@ export class NzInputOtpComponent implements ControlValueAccessor, OnChanges {
 
   setDisabledState(isDisabled: boolean): void {
     if (isDisabled) {
-      this.otpArray.disable();
+      this.otpArray.disable({ emitEvent: false });
     } else {
-      this.otpArray.enable();
+      this.otpArray.enable({ emitEvent: false });
     }
   }
 
@@ -208,7 +207,7 @@ export class NzInputOtpComponent implements ControlValueAccessor, OnChanges {
             const unmaskedValue = this.nzFormatter(value);
             this.internalValue[i] = unmaskedValue;
 
-            control.setValue(this.nzMask ?? unmaskedValue, { emitEvent: false });
+            control.setValue(this.getDisplayValue(unmaskedValue), { emitEvent: false });
 
             this.emitValue();
           }),
@@ -218,6 +217,10 @@ export class NzInputOtpComponent implements ControlValueAccessor, OnChanges {
 
       this.otpArray.push(control);
     }
+  }
+
+  private getDisplayValue(value: string): string {
+    return value && this.nzMask ? this.nzMask : value;
   }
 
   private emitValue(): void {

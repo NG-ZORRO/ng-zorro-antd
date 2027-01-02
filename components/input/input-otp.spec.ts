@@ -4,9 +4,9 @@
  */
 
 import { BACKSPACE } from '@angular/cdk/keycodes';
-import { DebugElement } from '@angular/core';
+import { Component, DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormArray, FormControl } from '@angular/forms';
+import { FormArray, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
 
 import { vi } from 'vitest';
@@ -232,3 +232,92 @@ describe('NzInputOtpComponent', () => {
     expect(callback).toHaveBeenCalledWith('123456');
   });
 });
+
+describe('NzInputOtpComponent in a reactive form', () => {
+  let fixture: ComponentFixture<NzTestInputOtpFormComponent>;
+  let control: FormControl<string | null>;
+  let emitted: Array<string | null>;
+
+  function setup(value: string | null, mask: string | null = null): void {
+    fixture = TestBed.createComponent(NzTestInputOtpFormComponent);
+    control = fixture.componentInstance.control;
+    fixture.componentInstance.mask = mask;
+    control.setValue(value);
+    fixture.detectChanges();
+    emitted = [];
+    control.valueChanges.subscribe(v => emitted.push(v));
+  }
+
+  function boxes(): HTMLInputElement[] {
+    return Array.from(fixture.nativeElement.querySelectorAll('.ant-otp-input'));
+  }
+
+  function type(index: number, char: string): void {
+    boxes()[index].value = char;
+    boxes()[index].dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('should keep the initial value behind the mask when a box is edited', () => {
+    setup('1234', '*');
+    expect(boxes().map(box => box.value)).toEqual(['*', '*', '*', '*']);
+
+    type(1, '9');
+
+    expect(control.value).toBe('1934');
+  });
+
+  it('should keep the value when disabled and enabled with a mask', () => {
+    setup(null, '*');
+    '1234'.split('').forEach((char, index) => type(index, char));
+    expect(control.value).toBe('1234');
+
+    control.disable();
+    expect(control.value).toBe('1234');
+    control.enable();
+    expect(control.value).toBe('1234');
+  });
+
+  it('should not show the mask in empty boxes', () => {
+    setup(null, '*');
+    expect(boxes().map(box => box.value)).toEqual(['', '', '', '']);
+
+    type(0, '1');
+    control.reset();
+    fixture.detectChanges();
+    expect(boxes().map(box => box.value)).toEqual(['', '', '', '']);
+  });
+
+  it('should be pristine and emit once when the control is reset', () => {
+    setup('1234');
+    type(0, '9');
+    emitted = [];
+
+    control.reset();
+
+    expect(control.value).toBeNull();
+    expect(control.pristine).toBe(true);
+    expect(emitted).toEqual([null]);
+
+    type(0, '5');
+    expect(control.value).toBe('5');
+  });
+
+  it('should clear the remaining boxes when a shorter value is written', () => {
+    setup('1234');
+
+    control.setValue('56');
+    fixture.detectChanges();
+
+    expect(boxes().map(box => box.value)).toEqual(['5', '6', '', '']);
+  });
+});
+
+@Component({
+  imports: [NzInputOtpComponent, ReactiveFormsModule],
+  template: `<nz-input-otp [formControl]="control" [nzLength]="4" [nzMask]="mask" />`
+})
+class NzTestInputOtpFormComponent {
+  readonly control = new FormControl<string | null>(null);
+  mask: string | null = null;
+}
